@@ -26,9 +26,9 @@ class FlashcardsScreen(QWidget):
         self._category = None
         self._topics = []
         self._queue = []
-        self._history = []              # NEW: snapshots of the queue before each grade
+        self._history = []              # snapshots of the queue before each grade
         self._build_ui()
-        self._apply_category()          # replaces self.start_session()
+        self._apply_category()
 
     # --- UI --------------------------------------------------------------
     def _build_ui(self):
@@ -41,7 +41,7 @@ class FlashcardsScreen(QWidget):
 
         self.card = FlipCard()
 
-        self.back_btn = QPushButton("Back")          # NEW
+        self.back_btn = QPushButton("Back")
         self.incorrect_btn = QPushButton("Incorrect")
         self.almost_btn = QPushButton("Almost")
         self.correct_btn = QPushButton("Correct")
@@ -53,11 +53,11 @@ class FlashcardsScreen(QWidget):
         self.back_btn.setObjectName("navBtn")
         self.info_btn.setObjectName("navBtn")
         row = QHBoxLayout()
-        row.setSpacing(16)                      # NEW: gap between buttons (px)
+        row.setSpacing(16)                      # gap between buttons (px)
         row.addStretch()
         for b in (self.back_btn, self.incorrect_btn, self.almost_btn,
                   self.correct_btn, self.info_btn):
-            b.setMinimumSize(110, 48)           # NEW: width, height (px)
+            b.setMinimumSize(110, 48)           # width, height (px)
             row.addWidget(b)
         row.addStretch()
 
@@ -79,9 +79,8 @@ class FlashcardsScreen(QWidget):
         root.addWidget(self.card, stretch=1)
         root.addLayout(row)
 
-        #self.card.flipped.connect(self._on_flipped)
         self.restart_btn.clicked.connect(lambda: self.start_session(self._topics))
-        self.back_btn.clicked.connect(self._go_back)                    # NEW
+        self.back_btn.clicked.connect(self._go_back)
         self.incorrect_btn.clicked.connect(lambda: self._grade("incorrect"))
         self.almost_btn.clicked.connect(lambda: self._grade("almost"))
         self.correct_btn.clicked.connect(lambda: self._grade("correct"))
@@ -93,7 +92,7 @@ class FlashcardsScreen(QWidget):
             b.setFocusPolicy(Qt.NoFocus)
 
         self._add_shortcut("Space", self.card.flip)
-        self._add_shortcut("Left", self._go_back)                       # NEW
+        self._add_shortcut("Left", self._go_back)
         for key in ("Right", "Return", "Enter"):          # Return = main key, Enter = keypad
             self._add_shortcut(key, self.correct_btn.click)
 
@@ -106,17 +105,17 @@ class FlashcardsScreen(QWidget):
         self.start_session([t for t in self._all_topics
                             if self._category is None or t.get("category") == self._category])
 
-    def start_session(self, topics):          # no more content loading in here
+    def start_session(self, topics):
         self._topics = topics
         self._queue = random.sample(topics, len(topics))
-        self._history.clear()                 # NEW: a fresh session has nothing to go back to
+        self._history.clear()                 # a fresh session has nothing to go back to
         self._show_current()
 
     def _show_current(self):
         done = not self._queue
         self.info_btn.setEnabled(not done)
-        self.back_btn.setEnabled(bool(self._history))    # NEW: only if there's something to undo
-        self._set_grading(True)               # always locked until flipped
+        self.back_btn.setEnabled(bool(self._history))    # only if there's something to undo
+        self._set_grading(True)
         if done:
             self.card.set_card("All done!", "", "You got every card correct.")
         else:
@@ -127,7 +126,7 @@ class FlashcardsScreen(QWidget):
     def _grade(self, result):
         if not self._queue:
             return
-        self._history.append(list(self._queue))   # NEW: snapshot BEFORE changing the queue
+        self._history.append(list(self._queue))   # snapshot BEFORE changing the queue
         card = self._queue.pop(0)
         if result == "incorrect":
             self._queue.append(card)                                 # back of the line
@@ -136,7 +135,7 @@ class FlashcardsScreen(QWidget):
         # "correct": do nothing, the card is gone
         self._show_current()
 
-    def _go_back(self):                       # NEW
+    def _go_back(self):
         if not self._history:
             return
         self._queue = self._history.pop()     # restore the queue exactly as it was

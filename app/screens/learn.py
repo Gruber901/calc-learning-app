@@ -1,6 +1,6 @@
 from PySide6.QtCore import QTimer, Qt, Signal
 from PySide6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QScrollArea,
-                               QLabel, QSplitter, QFrame)
+                               QLabel, QFrame)
 
 from app.content import (load_all, load_outline, load_lesson, iter_leaves,
                          topic_to_lesson)
@@ -33,11 +33,10 @@ class LearnScreen(QWidget):
         self.scroll.setWidgetResizable(True)
         self.scroll.setStyleSheet("QScrollArea { background:#f7f5ef; border:none; }")
 
-        self.splitter = GripSplitter(Qt.Horizontal)      # was QSplitter(...)
-        self.splitter.setHandleWidth(10)                 # was 6, gives the grip room
+        self.splitter = GripSplitter(Qt.Horizontal)
+        self.splitter.setHandleWidth(10)                 # wide enough for the grip dots
         self.splitter.addWidget(self.sidebar)
         self.splitter.addWidget(self.scroll)
-        self.splitter.setHandleWidth(10)
         self.splitter.setCollapsible(0, True)
         self.splitter.setCollapsible(1, False)
         self.splitter.setStretchFactor(0, 0)

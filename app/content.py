@@ -1,5 +1,13 @@
 # app/content.py
+"""All topic, outline and lesson data, read from disk once per run.
+
+The first call to `store()` reads every JSON file. After that every screen gets the
+same in-memory copy. A broken file is skipped and recorded in `store().errors`, so
+one typo can't stop the app from opening; main.py shows those errors to the user.
+"""
 import json
+import logging
+from functools import lru_cache
 from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parent
@@ -7,18 +15,9 @@ CONTENT_DIR = APP_DIR / "content"
 LESSONS_DIR = APP_DIR / "lessons"
 OUTLINE_PATH = LESSONS_DIR / "outline.json"
 
-def load_all():
-    topics = []
-    for f in CONTENT_DIR.rglob("*.json"):
-        items = json.loads(f.read_text(encoding="utf-8"))
-        for t in items:
-            t["source"] = f.stem          # e.g. "unit1_foundations"
-        topics.extend(items)
-    return topics
+COMING_SOON = {"blocks": [{"type": "text", "text": "Lesson coming soon."}]}
 
-
-def load_outline():
-    return json.loads(OUTLINE_PATH.read_text(encoding="utf-8"))
+log = logging.getLogger(__name__)
 
 
 def iter_leaves(nodes):
@@ -30,26 +29,97 @@ def iter_leaves(nodes):
             yield n
 
 
+class ContentStore:
+    def __init__(self, content_dir=CONTENT_DIR, lessons_dir=LESSONS_DIR):
+        self.errors = []                       # (file path, message) for each broken file
+        self._lessons_dir = Path(lessons_dir)
+
+        # topics: every content/**/*.json file is a list of topic cards
+        self.topics = []
+        for f in sorted(Path(content_dir).rglob("*.json")):
+            items = self._read(f, expect=list)
+            for t in items or []:
+                t["source"] = f.stem          # e.g. "unit1_foundations"
+            self.topics.extend(items or [])
+        self.topics_by_id = {t["id"]: t for t in self.topics}
+
+        # outline: the Learn sidebar tree
+        self.outline = self._read(self._lessons_dir / "outline.json", expect=list) or []
+        self.titles = {leaf["lesson"]: leaf["title"] for leaf in iter_leaves(self.outline)}
+
+        # lessons: only the ones in the outline that have a readable file
+        self.lessons = {}
+        for lesson_id in self.titles:
+            path = self._lessons_dir / f"{lesson_id}.json"
+            if path.exists():
+                data = self._read(path, expect=dict)
+                if data is not None:
+                    self.lessons[lesson_id] = data
+
+        # {topic_id: lesson_id}. If a topic is in several lessons, the first wins.
+        self.topic_lesson = {}
+        for lesson_id, data in self.lessons.items():
+            for block in data.get("blocks", []):
+                if block.get("type") == "topic":
+                    self.topic_lesson.setdefault(block.get("id"), lesson_id)
+
+    def _read(self, path, expect):
+        """Parsed JSON, or None (with the problem recorded) if the file is broken."""
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as e:
+            self._error(path, f"line {e.lineno}, column {e.colno}: {e.msg}")
+            return None
+        except OSError as e:
+            self._error(path, str(e))
+            return None
+        if not isinstance(data, expect):
+            self._error(path, f"expected a JSON {'list' if expect is list else 'object'} "
+                              f"at the top level, found {type(data).__name__}")
+            return None
+        return data
+
+    def _error(self, path, message):
+        try:
+            shown = path.relative_to(APP_DIR.parent)
+        except ValueError:
+            shown = path
+        self.errors.append((str(shown), message))
+        log.error("Skipped %s: %s", shown, message)
+
+    def lesson_exists(self, lesson_id):
+        return lesson_id in self.lessons
+
+    def lesson(self, lesson_id):
+        return self.lessons.get(lesson_id, COMING_SOON)
+
+
+@lru_cache(maxsize=1)
+def store():
+    """The shared ContentStore, built on first use."""
+    return ContentStore()
+
+
+# --- shortcuts used around the app ---
+def load_all():
+    return list(store().topics)
+
+
+def load_outline():
+    return store().outline
+
+
 def lesson_exists(lesson_id):
-    """True if the lesson has been written (its JSON file exists)."""
-    return bool(lesson_id) and (LESSONS_DIR / f"{lesson_id}.json").exists()
+    """True if the lesson has been written (its JSON file exists and is readable)."""
+    return store().lesson_exists(lesson_id)
 
 
 def load_lesson(lesson_id):
-    path = LESSONS_DIR / f"{lesson_id}.json"
-    if not path.exists():
-        return {"blocks": [{"type": "text", "text": "Lesson coming soon."}]}
-    return json.loads(path.read_text(encoding="utf-8"))
+    return store().lesson(lesson_id)
 
 
 def topic_to_lesson():
-    """{topic_id: lesson_id}. If a Topic is in several lessons, the first wins."""
-    mapping = {}
-    for leaf in iter_leaves(load_outline()):
-        for block in load_lesson(leaf["lesson"])["blocks"]:
-            if block["type"] == "topic":
-                mapping.setdefault(block["id"], leaf["lesson"])
-    return mapping
+    return dict(store().topic_lesson)
 
 
 def search(query, topics=None):
@@ -58,10 +128,3 @@ def search(query, topics=None):
     if not q:
         return topics
     return [t for t in topics if q in t["name"].lower() or q in t["id"].lower()]
-
-
-def group_by_category(topics):
-    groups = {}
-    for t in topics:
-        groups.setdefault(t["category"], []).append(t)
-    return groups

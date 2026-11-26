@@ -1,24 +1,28 @@
-from functools import lru_cache
-from io import BytesIO
+"""QImage math for flashcards and formula cards (FlipCard, FormulaView).
 
-import matplotlib
-from matplotlib.font_manager import FontProperties
-from matplotlib.mathtext import math_to_image
+Drawing and disk caching are done by app/widgets/math_cache.py, the same code the
+lessons use. Cards keep their plain, thinner look by passing stroke=0.
+"""
+from functools import lru_cache
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPainter
 
-matplotlib.rcParams["mathtext.fontset"] = "cm"   # textbook look
+from app.widgets.math_cache import ensure_png
+
 DPI = 220                                        # render big, draw smaller = sharp
 LINE_GAP = int(DPI * 0.08)                       # pixels between stacked lines
+CARD_STROKE = 0                                  # no outline: thinner than lesson math
 
 
 def render_latex(latex, size_pt=30, color="#1d2939"):
-    """latex: one string, or a list of strings drawn as stacked, centered lines."""
+    """latex: one string, or a list of strings drawn as stacked, centered lines.
+    Returns a QImage, or None if any line isn't valid mathtext."""
     lines = (latex,) if isinstance(latex, str) else tuple(latex)   # lists aren't hashable
     return _render_stack(lines, size_pt, color)
 
 
-@lru_cache(maxsize=256)                          # each formula is rendered only once
+@lru_cache(maxsize=256)                          # each formula is loaded only once per run
 def _render_stack(lines, size_pt, color):
     imgs = [_render_line(l, size_pt, color) for l in lines]
     if not imgs or any(i is None for i in imgs):
@@ -41,10 +45,7 @@ def _render_stack(lines, size_pt, color):
 
 def _render_line(latex, size_pt, color):
     try:
-        buf = BytesIO()
-        math_to_image(f"${latex}$", buf, prop=FontProperties(size=size_pt),
-                      dpi=DPI, format="png", color=color)
-        img = QImage.fromData(buf.getvalue(), "PNG")
-        return None if img.isNull() else img
+        img = QImage(str(ensure_png(latex, size_pt, color, stroke=CARD_STROKE, dpi=DPI)))
     except Exception:
         return None
+    return None if img.isNull() else img

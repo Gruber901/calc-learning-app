@@ -5,59 +5,62 @@ Delete the cache folder at any time; it is rebuilt as needed.
 """
 import hashlib
 import os
+import re
 from io import BytesIO
-from pathlib import Path
 
 import matplotlib
 import matplotlib.patheffects as pe
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
-# The app already gets this from app/widgets/math_render.py; set it here too so a
-# separate prerender process draws exactly the same images.
+from app.paths import app_data_dir
+
+# Textbook-style math font, for every math image in the app (and the prerender process).
 matplotlib.rcParams["mathtext.fontset"] = "cm"
 
 LESSON_TEXT = "#1a1a1a"   # text color on the light Learn page
 MATH_STROKE = 0.6         # outline width (pt) that thickens thin math strokes; 0 = off
 DPI = 300                 # render sharp...
 BASE_DPI = 100            # ...then tell Qt to display it at 100-dpi size
+MATH_PATTERN = re.compile(r"\$(.+?)\$", re.S)   # finds $...$ pieces in lesson text
 RENDER_VERSION = 1        # bump when the drawing code changes, to ignore old images
 
 
 def cache_dir():
-    base = os.environ.get("LOCALAPPDATA") or os.path.join(Path.home(), ".cache")
-    d = Path(base) / "CalcLearningApp" / "math_cache"
+    d = app_data_dir() / "math_cache"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
-def cache_key(tex, fontsize, color):
-    parts = [tex, fontsize, color, DPI, MATH_STROKE, RENDER_VERSION, matplotlib.__version__,
+def cache_key(tex, fontsize, color, stroke=MATH_STROKE, dpi=DPI):
+    parts = [tex, fontsize, color, dpi, stroke, RENDER_VERSION, matplotlib.__version__,
              matplotlib.rcParams["mathtext.fontset"]]
     return hashlib.md5("|".join(map(str, parts)).encode()).hexdigest()
 
 
-def cache_path(tex, fontsize, color):
-    return cache_dir() / (cache_key(tex, fontsize, color) + ".png")
+def cache_path(tex, fontsize, color, stroke=MATH_STROKE, dpi=DPI):
+    return cache_dir() / (cache_key(tex, fontsize, color, stroke, dpi) + ".png")
 
 
-def render_png_bytes(tex, fontsize=18, color="black"):
-    """PNG bytes for one math piece. Raises ValueError on LaTeX mathtext can't parse."""
+def render_png_bytes(tex, fontsize=18, color="black", stroke=MATH_STROKE, dpi=DPI):
+    """PNG bytes for one math piece. Raises ValueError on LaTeX mathtext can't parse.
+    stroke: outline width (pt) that thickens thin strokes. Lessons use MATH_STROKE;
+    flashcards and formula cards pass 0 for the plain, thinner look."""
     fig = Figure()
     FigureCanvasAgg(fig)
-    fx = [pe.withStroke(linewidth=MATH_STROKE, foreground=color)] if MATH_STROKE else []
+    fx = [pe.withStroke(linewidth=stroke, foreground=color)] if stroke else []
     fig.text(0, 0, f"${tex}$", fontsize=fontsize, color=color, path_effects=fx)
     buf = BytesIO()
-    fig.savefig(buf, format="png", dpi=DPI, transparent=True,
+    fig.savefig(buf, format="png", dpi=dpi, transparent=True,
                 bbox_inches="tight", pad_inches=0.05)
     return buf.getvalue()
 
 
-def ensure_png(tex, fontsize=18, color="black"):
+def ensure_png(tex, fontsize=18, color="black", stroke=MATH_STROKE, dpi=DPI):
     """Path to the cached PNG, rendering it first if needed."""
-    path = cache_path(tex, fontsize, color)
+    path = cache_path(tex, fontsize, color, stroke, dpi)
     if not path.exists():
-        data = render_png_bytes(tex, fontsize, color)
+        data = render_png_bytes(tex, fontsize, color, stroke, dpi)
         tmp = path.with_name(f"{path.stem}.{os.getpid()}.tmp")
         tmp.write_bytes(data)
         os.replace(tmp, path)      # atomic: readers never see a half-written file

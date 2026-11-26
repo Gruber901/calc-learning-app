@@ -1,5 +1,4 @@
 import html
-import re
 from functools import lru_cache
 
 from PySide6.QtCore import Qt
@@ -8,9 +7,8 @@ from PySide6.QtWidgets import QLabel
 
 # Rendering and the on-disk cache live in math_cache (no Qt there, so
 # app/prerender.py can fill the cache from a background process).
-from app.widgets.math_cache import LESSON_TEXT, MATH_STROKE, DPI, BASE_DPI, ensure_png  # noqa: F401
-
-_MATH = re.compile(r"\$(.+?)\$", re.S)                  # finds $...$ pieces
+from app.widgets.math_cache import (LESSON_TEXT, MATH_STROKE, DPI, BASE_DPI,  # noqa: F401
+                                     MATH_PATTERN as _MATH, ensure_png)
 
 
 @lru_cache(maxsize=1024)          # each (tex, size, color) is loaded once per run

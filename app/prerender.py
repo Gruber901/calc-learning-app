@@ -3,13 +3,10 @@
 main.py starts this in the background: python -m app.prerender
 It can also be run by hand. It only writes PNG files and needs no Qt.
 """
-import re
 from concurrent.futures import ProcessPoolExecutor
 
 from app.content import load_all, load_lesson, load_outline, iter_leaves
-from app.widgets.math_cache import LESSON_TEXT, cache_path, ensure_png
-
-_MATH = re.compile(r"\$(.+?)\$", re.S)     # same pattern as math_label.rich_html
+from app.widgets.math_cache import LESSON_TEXT, MATH_PATTERN as _MATH, cache_path, ensure_png
 
 # Font sizes the widgets use (RichLabel default, lesson headings, MathLabel default).
 TEXT_SIZE, HEADING_SIZE, FORMULA_SIZE = 18, 22, 24

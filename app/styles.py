@@ -4,7 +4,7 @@ STYLESHEET = """
 QWidget {
     background-color: #1e1f29;
     color: #f0f0f5;
-    font-family: "OpenSans";
+    font-family: "Open Sans";   /* family name inside assets/fonts/OpenSans-*.ttf */
     font-size: 22px;
 
 }

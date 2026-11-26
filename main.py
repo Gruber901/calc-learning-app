@@ -1,23 +1,58 @@
 # main.py
+import logging
 import subprocess
 import sys
-import warnings
 from pathlib import Path
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 from PySide6.QtGui import QFontDatabase
 
+from app.content import store
 from app.main_window import MainWindow
+from app.paths import app_data_dir
 from app.styles import STYLESHEET
 
 ROOT = Path(__file__).parent
+log = logging.getLogger("calc_app")
+
+
+def setup_logging():
+    """Write warnings and errors to %LOCALAPPDATA%\\CalcLearningApp\\app.log (and the console)."""
+    log_path = app_data_dir() / "app.log"
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        handlers=[logging.FileHandler(log_path, mode="w", encoding="utf-8"),
+                  logging.StreamHandler()])
+    logging.getLogger("matplotlib").setLevel(logging.WARNING)
+
+    def log_uncaught(exc_type, exc, tb):          # crashes end up in the log too
+        log.critical("Uncaught exception", exc_info=(exc_type, exc, tb))
+        sys.__excepthook__(exc_type, exc, tb)
+    sys.excepthook = log_uncaught
+    log.info("Log file: %s", log_path)
 
 
 def load_fonts():
     for font_file in (ROOT / "assets" / "fonts").glob("*.ttf"):
         font_id = QFontDatabase.addApplicationFont(str(font_file))
         if font_id == -1:
-            warnings.warn(f"Failed to load font: {font_file.name}")
+            log.warning("Failed to load font: %s", font_file.name)
+        else:
+            log.info("Loaded font %s: %s", font_file.name,
+                     QFontDatabase.applicationFontFamilies(font_id))
+
+
+def warn_content_errors(parent):
+    """Tell the user which content files were skipped because they couldn't be read."""
+    errors = store().errors
+    if not errors:
+        return
+    lines = "\n".join(f"• {path}: {msg}" for path, msg in errors)
+    QMessageBox.warning(
+        parent, "Some content couldn't be loaded",
+        "These files have errors and were skipped. The rest of the app works normally.\n\n"
+        f"{lines}\n\nDetails are in {app_data_dir() / 'app.log'}")
 
 
 def start_prerender(app):
@@ -40,12 +75,14 @@ def start_prerender(app):
 
 
 def main():
+    setup_logging()
     app = QApplication(sys.argv)
     load_fonts()
     app.setStyleSheet(STYLESHEET)
 
     window = MainWindow()
     window.show()
+    QTimer.singleShot(0, lambda: warn_content_errors(window))
     QTimer.singleShot(0, lambda: start_prerender(app))
     sys.exit(app.exec())
 

@@ -15,9 +15,9 @@ move finished items to "Done" instead of deleting them.
 - [ ] Learn sidebar (lessons list): reduce the indent per level by a few pixels so more of each lesson title is visible
 - [ ] Learn lesson padding: add more white space on the left and right edges of the lesson content
 - [ ] Learn screen: spacing and formatting polish
-- [ ] `add_latex.py`: its `LATEX` dict is out of date for 18 integral cards (hand-edited `latex` in the JSON differs). Re-running it would overwrite those; sync the dict from the JSON first, or stop using the script. Its `main()` path also only works from the parent folder.
 
 ## Done
+- [x] Deleted `add_latex.py` (the JSON is the source of truth; old script is in git history)
 - [x] Partial Fractions lesson (`partial-fractions`): distinct and repeated linear factors, long division first, definite integrals; 3 new cards in `techniques.json`
 - [x] Trig Substitution lesson (`trig-sub`): trig powers, the three substitutions, completing the square, definite integrals; also teaches the inverse-trig forms (arcsin, arctan, arcsec), with 3 new cards in `techniques.json`
 - [x] `MathLabel` draws list-valued `latex` as stacked lines in Learn (and `prerender` caches each line)
