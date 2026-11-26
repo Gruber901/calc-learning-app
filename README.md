@@ -50,6 +50,35 @@ assets/fonts/           bundled Open Sans
 
 Put `icon.ico` (preferred on Windows) or `icon.png` in `assets/` and it is used for the window and taskbar.
 
+### Receiving feedback
+
+The **About / Feedback** button opens a form (type, message, optional contact). The app
+adds where the user was (e.g. `Learn > Trig Substitution | v0.1.0`) and posts it to a
+Google Form, so responses collect in your Google account. Students don't need an
+account, and no password or key is stored in the app. Feedback that can't be sent
+(offline, or no form set up yet) is saved in
+`%LOCALAPPDATA%\CalcLearningApp\feedback_outbox.jsonl` and sent the next time the app starts.
+
+To connect it:
+
+1. Go to [forms.google.com](https://forms.google.com) and create a blank form, e.g.
+   "Calc Learning App feedback".
+2. Add four **Short answer** questions (make Message a **Paragraph**), in any order:
+   `Type`, `Message`, `Where`, `Contact`. Leave them all optional.
+3. In **Settings > Responses**, turn **off** "Collect email addresses" and
+   "Restrict to users in ... and its trusted organizations" (the second one is on by
+   default for school accounts). If it stays on, Google requires a sign-in and
+   sending fails.
+4. Open the **⋮** menu > **Get pre-filled link**. Type exactly `TYPE`, `MESSAGE`,
+   `WHERE` and `CONTACT` as the answers, then click **Get link** > **Copy link**.
+5. Paste that link into `FEEDBACK_PREFILL_URL` in `app/__init__.py`.
+6. In the form's **Responses** tab, click the Sheets icon to collect responses in a
+   spreadsheet, and use **⋮ > Get email notifications for new responses** to be
+   emailed each time.
+
+Test it by sending yourself a message from the app. It should appear in the Responses tab
+within a few seconds.
+
 ## Development
 
 ```powershell

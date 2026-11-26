@@ -1,9 +1,11 @@
 # app/main_window.py
 from PySide6.QtWidgets import (QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
-                               QPushButton, QStackedWidget, QButtonGroup, QMessageBox)
+                               QPushButton, QStackedWidget, QButtonGroup)
 from PySide6.QtCore import Qt, QSettings
 
-from app import APP_TITLE, AUTHOR, FEEDBACK_URL, REPO_URL, __version__
+from app import APP_TITLE
+from app.feedback import FeedbackSender
+from app.widgets.about_dialog import AboutFeedbackDialog
 from app.content import lesson_exists
 from app.screens.home import HomeScreen
 from app.screens.learn import LearnScreen
@@ -54,7 +56,7 @@ class MainWindow(QMainWindow):
             self.nav_buttons[key] = btn
             nav_bar.addWidget(btn)
         nav_bar.addStretch()
-        about_btn = QPushButton("About")
+        about_btn = QPushButton("About / Feedback")
         about_btn.setObjectName("navTab")
         about_btn.setFocusPolicy(Qt.NoFocus)
         about_btn.clicked.connect(self.show_about)
@@ -88,6 +90,10 @@ class MainWindow(QMainWindow):
         self._update_continue()
         self._restore_state()
 
+        # feedback: anything that couldn't be sent last time goes out now
+        self.feedback = FeedbackSender(parent=self)
+        self.feedback.retry_outbox()
+
     # --- remembered between launches: window size/position and the open screen ---
     def _restore_state(self):
         geometry = self.settings.value(GEOMETRY_KEY)
@@ -112,17 +118,19 @@ class MainWindow(QMainWindow):
         self.nav_buttons[key].setChecked(True)
 
     def show_about(self):
-        links = [f'<a href="{REPO_URL}">Source code on GitHub</a>']
-        if FEEDBACK_URL:
-            links.append(f'<a href="{FEEDBACK_URL}">Send feedback</a>')
-        QMessageBox.about(
-            self, f"About {APP_TITLE}",
-            f"<h3>{APP_TITLE}</h3>"
-            f"<p>Version {__version__}</p>"
-            f"<p>Study derivatives, integrals and trig with lessons, flashcards "
-            f"and interactive graphs.</p>"
-            f"<p>Made by {AUTHOR}.</p>"
-            f"<p>{'<br>'.join(links)}</p>")
+        AboutFeedbackDialog(self.feedback, *self.where_am_i(), parent=self).exec()
+
+    def where_am_i(self):
+        """(screen key, detail) for feedback: e.g. ("learn", "Trig Substitution")."""
+        key = next(k for k, w in self.screens.items() if w is self.stack.currentWidget())
+        detail = ""
+        if key == "learn" and self.screens["learn"].current_lesson:
+            detail = self.screens["learn"].lesson_title(self.screens["learn"].current_lesson)
+        elif key == "graphs":
+            graphs = self.screens["graphs"]
+            if graphs.stack.currentWidget() is graphs.detail and graphs.detail.entry:
+                detail = graphs.detail.entry.title
+        return key, detail
 
     def open_learn(self, topic_id):
         self.screens["learn"].show_topic(topic_id)   # sets sidebar and page

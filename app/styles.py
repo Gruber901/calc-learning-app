@@ -123,6 +123,7 @@ QTreeView::item:disabled { color: $text_disabled; }
 #GraphCard[soon="true"] { background: $surface_muted; color: #777; }
 #GraphCard[soon="true"]:hover { border-color: transparent; }
 #GraphTitle { font-size: 20px; font-weight: bold; margin-left: 12px; }
+QLabel#dialogHeading { font-size: 20px; font-weight: bold; }
 
 /* Learn screen: light "paper" page */
 QScrollArea#lessonScroll { background-color: $paper; border: none; }

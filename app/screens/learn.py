@@ -49,6 +49,7 @@ class LearnScreen(QWidget):
 
         self.sidebar.lesson_selected.connect(self._render_lesson)
         self._pending = None            # (lesson_id, topic_id) to draw when the screen is shown
+        self.current_lesson = None      # the lesson on the page right now
         self.show_lesson(self.sidebar.first_lesson_id(), expand=False)
 
     def showEvent(self, event):
@@ -70,6 +71,7 @@ class LearnScreen(QWidget):
             self.show_lesson(lesson_id, topic_id, expand)
         elif topic_id in self._topics:
             self._pending = None
+            self.current_lesson = None
             self._render_orphan(topic_id)
         else:
             self.show_lesson(self.sidebar.first_lesson_id(), expand=expand)
@@ -116,6 +118,7 @@ class LearnScreen(QWidget):
         if topic_id in anchors:
             target = anchors[topic_id]
             QTimer.singleShot(50, lambda: self.scroll.ensureWidgetVisible(target, 0, 20))
+        self.current_lesson = lesson_id
         self.lesson_shown.emit(lesson_id)
 
     def _summary_block(self, block, anchors):

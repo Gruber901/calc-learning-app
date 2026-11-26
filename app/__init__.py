@@ -4,4 +4,11 @@ __version__ = "0.1.0"
 APP_TITLE = "Calc Learning App"
 AUTHOR = "Alex Gruber"
 REPO_URL = "https://github.com/Gruber901/calc-learning-app"
-FEEDBACK_URL = ""        # paste a feedback form link here; the About dialog shows it once set
+
+# Where in-app feedback is sent: a Google Form's *pre-filled link*. See README
+# ("Receiving feedback") for how to make one. Empty = feedback is kept on this
+# computer only, and the dialog says so.
+FEEDBACK_PREFILL_URL = (
+    "https://docs.google.com/forms/d/e/1FAIpQLSfmDr744JjQOM1ICgra452LvLUjMq2yqOltGeetira7Ti5kqA"
+    "/viewform?usp=pp_url&entry.1012283457=TYPE&entry.1925332064=WHERE"
+    "&entry.1834742546=MESSAGE&entry.248484953=CONTACT")
