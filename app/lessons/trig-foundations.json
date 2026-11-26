@@ -1,0 +1,6 @@
+{"blocks": [
+  {"type": "text", "text": "Placeholder intro to trig foundations."},
+  {"type": "question", "prompt": "Placeholder question?",
+   "choices": ["One", "Two", "Three"], "answer": 0, "feedback": "Placeholder explanation."},
+  {"type": "example", "problem": "Placeholder problem.", "solution": "Placeholder solution."}
+]}

@@ -1,0 +1,19 @@
+[
+  {"title": "Derivatives", "children": [
+    {"title": "Basic Derivatives", "lesson": "basic-derivatives"},
+    {"title": "Derivatives of Trig Functions", "lesson": "derivatives-trig"}]},
+  {"title": "Integrals", "children": [
+    {"title": "Regular Functions", "lesson": "regular-integrals"},
+    {"title": "The Fundamental Theorem of Calculus", "lesson": "ftc"},
+    {"title": "Trig Integrals", "lesson": "trig-integrals"},
+    {"title": "Integration Techniques", "children": [
+      {"title": "Integration by Parts", "lesson": "by-parts"},
+      {"title": "Trig Substitution", "lesson": "trig-sub"},
+      {"title": "Partial Fraction Decomposition", "lesson": "partial-fractions"},
+      {"title": "Approximation", "lesson": "approximation"},
+      {"title": "Improper Integrals", "lesson": "improper-integrals"}]}]},
+  {"title": "Trig", "children": [
+    {"title": "Foundations", "lesson": "trig-foundations"},
+    {"title": "Unit Circle", "lesson": "trig-unit-circle"},
+    {"title": "Identities", "lesson": "trig-identities"}]}
+]

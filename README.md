@@ -1,0 +1,57 @@
+# Calc Learning App
+
+A desktop app for studying calculus and trigonometry, built with PySide6 (Qt) and matplotlib.
+
+- **Learn:** short lessons with rendered math, worked examples, and practice questions.
+- **Flashcards:** derivative, integral, and trig rules to flip and grade yourself on (Space to flip, → for correct, ← to go back).
+- **Graphs:** interactive visuals such as the definition of the derivative, the unit circle, area under a curve, Riemann sums and Simpson's rule, and volumes of revolution.
+- **Quiz:** coming soon.
+
+> Status: early development. Some lessons are still marked "coming soon".
+
+## Run from source
+
+Requires Python 3.10 or newer.
+
+```powershell
+pip install -r requirements.txt
+python main.py
+```
+
+Run commands from the project root, since modules import as `app.…`.
+
+On first launch the app renders lesson math in the background and caches it in
+`%LOCALAPPDATA%\CalcLearningApp\math_cache` (`~/.cache/CalcLearningApp` on other systems).
+You can delete that folder at any time; it is rebuilt as needed.
+
+## Project layout
+
+```
+main.py                 entry point: fonts, stylesheet, main window
+app/main_window.py      nav bar + the five screens
+app/screens/            Home, Learn, Flashcards, Graphs, Quiz
+app/widgets/            graphs, flip card, math rendering, lesson blocks
+app/content/            topic cards (JSON), used by Flashcards and Learn
+app/lessons/            lesson files (JSON) and outline.json (the Learn sidebar)
+app/graph_registry.py   list of graphs shown on the Graphs screen
+assets/fonts/           bundled Open Sans
+```
+
+### Adding content
+
+- **A topic card:** add an entry to a file in `app/content/` with `id`, `name`, `category`,
+  `formula`, `latex`, `explanation`, and `related`.
+- **A lesson:** create `app/lessons/<lesson-id>.json` with a `blocks` list
+  (`text`, `heading`, `topic`, `summary`, `question`, `example`) and add it to `outline.json`.
+  Inline math goes between `$...$` and uses matplotlib mathtext, which supports a subset of LaTeX.
+- **A graph:** write a widget in `app/widgets/` and register it in `app/graph_registry.py`.
+
+## Development
+
+```powershell
+pip install -r requirements-dev.txt
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE). Open Sans (in `assets/fonts/`) is under the SIL Open Font License.

@@ -1,0 +1,179 @@
+from PySide6.QtCore import QTimer, Qt
+from PySide6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QScrollArea,
+                               QLabel, QSplitter, QFrame)
+
+from app.content import (load_all, load_outline, load_lesson, iter_leaves,
+                         topic_to_lesson)
+from app.widgets.lesson_sidebar import LessonSidebar
+from app.widgets.math_label import MathLabel, RichLabel
+from app.widgets.question_block import QuestionBlock
+from app.widgets.example_block import ExampleBlock
+from app.widgets.grip_splitter import GripSplitter
+
+
+LINK_COLOR = "#0b4f9e"      # dark blue, readable on the off-white page
+
+
+def _link_html(html):
+    """Qt ignores QSS/palette for rich-text links here, so style them in the HTML itself."""
+    return f"<style>a {{ color: {LINK_COLOR}; }}</style>{html}"
+
+
+class LearnScreen(QWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._topics = {t["id"]: t for t in load_all()}
+        self._topic_lesson = topic_to_lesson()
+        self._titles = {l["lesson"]: l["title"] for l in iter_leaves(load_outline())}
+
+        self.sidebar = LessonSidebar()
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setStyleSheet("QScrollArea { background:#f7f5ef; border:none; }")
+
+        self.splitter = GripSplitter(Qt.Horizontal)      # was QSplitter(...)
+        self.splitter.setHandleWidth(10)                 # was 6, gives the grip room
+        self.splitter.addWidget(self.sidebar)
+        self.splitter.addWidget(self.scroll)
+        self.splitter.setHandleWidth(10)
+        self.splitter.setCollapsible(0, True)
+        self.splitter.setCollapsible(1, False)
+        self.splitter.setStretchFactor(0, 0)
+        self.splitter.setStretchFactor(1, 1)
+        self.splitter.setSizes([260, 840])
+
+        layout = QHBoxLayout(self)          # the only layout in this method
+        layout.addWidget(self.splitter)
+
+        self.sidebar.lesson_selected.connect(self._render_lesson)
+        self.show_lesson(self.sidebar.first_lesson_id(), expand=False)
+    
+    
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.sidebar.setMaximumWidth(self.width() // 2)   # cap at 50% of window
+
+
+    # --- public: other screens call these ---
+    def show_topic(self, topic_id, expand=True):
+        lesson_id = self._topic_lesson.get(topic_id)
+        if lesson_id:
+            self.show_lesson(lesson_id, topic_id, expand)
+        elif topic_id in self._topics:
+            self._render_orphan(topic_id)
+        else:
+            self.show_lesson(self.sidebar.first_lesson_id(), expand=expand)
+
+    def show_lesson(self, lesson_id, topic_id=None, expand=True):
+        self.sidebar.select_lesson(lesson_id, expand)    # moves highlight silently
+        self._render_lesson(lesson_id, topic_id)
+
+    # --- rendering ---
+    def _render_lesson(self, lesson_id, topic_id=None):
+        page, col = self._new_page(self._titles.get(lesson_id, ""))
+        anchors, counts = {}, {"question": 0, "example": 0}
+
+        for b in load_lesson(lesson_id)["blocks"]:
+            kind = b["type"]
+            if kind == "text":
+                col.addWidget(RichLabel(b["text"]))
+            elif kind == "heading":
+                h = RichLabel(b["text"], fontsize=22)
+                h.setObjectName("lessonHeading")
+                col.addWidget(h)
+            elif kind == "summary":
+                col.addWidget(self._summary_block(b, anchors))
+            elif kind == "topic":
+                w = self._topic_block(b["id"])
+                anchors[b["id"]] = w
+                col.addWidget(w)
+            elif kind == "question":
+                counts["question"] += 1
+                col.addWidget(QuestionBlock(b, counts["question"]))
+            elif kind == "example":
+                counts["example"] += 1
+                col.addWidget(ExampleBlock(b, counts["example"]))
+
+        col.addStretch()
+        self.scroll.setWidget(page)                  # scroll area deletes the old page
+        if topic_id in anchors:
+            target = anchors[topic_id]
+            QTimer.singleShot(50, lambda: self.scroll.ensureWidgetVisible(target, 0, 20))
+
+    def _summary_block(self, block, anchors):
+        """Recap box: one row per topic id (name link + formula). Rows are built lazily on
+        click, so `anchors` only needs to be complete by the time the user clicks."""
+        box = QFrame()
+        box.setObjectName("lessonSummary")
+        v = QVBoxLayout(box)
+        title = QLabel(block.get("title", "Recap"))
+        title.setStyleSheet("font-size:18px; font-weight:bold;")
+        v.addWidget(title)
+        for tid in block.get("ids", []):
+            topic = self._topics.get(tid)
+            if topic is None:
+                v.addWidget(QLabel(f"Unknown topic id: {tid}"))
+                continue
+            name = QLabel(_link_html(f'<a href="{tid}">{topic["name"]}</a>'))
+            name.linkActivated.connect(lambda t, a=anchors: self._jump_to(t, a))
+            v.addWidget(name)
+            v.addWidget(MathLabel(topic.get("formula", ""), topic.get("latex")))
+        return box
+
+    def _jump_to(self, topic_id, anchors):
+        if topic_id in anchors:
+            self.scroll.ensureWidgetVisible(anchors[topic_id], 0, 20)
+        else:
+            self.show_topic(topic_id)
+
+    def _render_orphan(self, topic_id):
+        page, col = self._new_page(self._topics[topic_id]["name"])
+        note = QLabel("This Topic isn't in a lesson yet.")
+        note.setWordWrap(True)
+        col.addWidget(note)
+        col.addWidget(self._topic_block(topic_id, show_name=False))
+        col.addStretch()
+        self.scroll.setWidget(page)
+
+    def _new_page(self, title_text):
+        page = QWidget()
+        page.setObjectName("lessonPage")             # styled light in app/styles.py
+        page.setAttribute(Qt.WA_StyledBackground, True)
+        col = QVBoxLayout(page)
+        col.setSpacing(16)
+        title = QLabel(title_text)
+        title.setStyleSheet("font-size:24px; font-weight:bold;")
+        col.addWidget(title)
+        return page, col
+
+    def _topic_block(self, topic_id, show_name=True):
+        box = QWidget()
+        v = QVBoxLayout(box)
+        v.setContentsMargins(0, 0, 0, 0)
+        topic = self._topics.get(topic_id)
+        if topic is None:
+            v.addWidget(QLabel(f"Unknown topic id: {topic_id}"))   # flags typos in lesson JSON
+            return box
+
+        if show_name:
+            name = QLabel(topic["name"])
+            name.setStyleSheet("font-size:18px; font-weight:bold;")
+            v.addWidget(name)
+        v.addWidget(MathLabel(topic.get("formula", ""), topic.get("latex")))
+
+        if topic.get("explanation"):
+            expl = QLabel(topic["explanation"])
+            expl.setWordWrap(True)
+            v.addWidget(expl)
+        if topic.get("video"):
+            video = QLabel(_link_html(f'<a href="{topic["video"]}">Watch video</a>'))
+            video.setOpenExternalLinks(True)
+            v.addWidget(video)
+
+        related = [self._topics[r] for r in topic.get("related", []) if r in self._topics]
+        if related:
+            links = ", ".join(f'<a href="{r["id"]}">{r["name"]}</a>' for r in related)
+            rel = QLabel(_link_html(f"Related: {links}"))
+            rel.linkActivated.connect(self.show_topic)
+            v.addWidget(rel)
+        return box

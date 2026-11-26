@@ -1,0 +1,77 @@
+"""Fill the math image cache for every lesson, so lessons open instantly.
+
+main.py starts this in the background: python -m app.prerender
+It can also be run by hand. It only writes PNG files and needs no Qt.
+"""
+import re
+from concurrent.futures import ProcessPoolExecutor
+
+from app.content import load_all, load_lesson, load_outline, iter_leaves
+from app.widgets.math_cache import LESSON_TEXT, cache_path, ensure_png
+
+_MATH = re.compile(r"\$(.+?)\$", re.S)     # same pattern as math_label.rich_html
+
+# Font sizes the widgets use (RichLabel default, lesson headings, MathLabel default).
+TEXT_SIZE, HEADING_SIZE, FORMULA_SIZE = 18, 22, 24
+
+
+def collect_snippets():
+    """(tex, fontsize, color) for every math piece in every lesson, in outline order."""
+    topics = {t["id"]: t for t in load_all()}
+    seen, out = set(), []
+
+    def add(tex, size):
+        item = (tex, size, LESSON_TEXT)
+        if isinstance(tex, str) and item not in seen:
+            seen.add(item)
+            out.append(item)
+
+    def add_text(text, size=TEXT_SIZE):
+        for m in _MATH.finditer(text or ""):
+            add(m.group(1), size)
+
+    def add_topic(tid):
+        topic = topics.get(tid)
+        if topic and topic.get("latex"):
+            tex = topic["latex"]
+            for line in ([tex] if isinstance(tex, str) else tex):   # list = stacked lines
+                add(line, FORMULA_SIZE)
+
+    for leaf in iter_leaves(load_outline()):
+        for b in load_lesson(leaf["lesson"])["blocks"]:
+            kind = b["type"]
+            if kind == "text":
+                add_text(b["text"])
+            elif kind == "heading":
+                add_text(b["text"], HEADING_SIZE)
+            elif kind == "question":
+                for s in [b["prompt"], *b["choices"], b.get("feedback", "")]:
+                    add_text(s)
+            elif kind == "example":
+                add_text(b["problem"])
+                add_text(b["solution"])
+            elif kind == "topic":
+                add_topic(b["id"])
+            elif kind == "summary":
+                for tid in b.get("ids", []):
+                    add_topic(tid)
+    return out
+
+
+def _render(item):
+    try:
+        ensure_png(*item)
+    except Exception:      # bad LaTeX: the app shows it as plain text instead
+        pass
+
+
+def main():
+    todo = [s for s in collect_snippets() if not cache_path(*s).exists()]
+    if todo:
+        with ProcessPoolExecutor(max_workers=2) as pool:
+            list(pool.map(_render, todo, chunksize=8))
+    print(f"prerender: {len(todo)} rendered")
+
+
+if __name__ == "__main__":
+    main()
