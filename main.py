@@ -34,6 +34,18 @@ def setup_logging():
     log.info("Log file: %s", log_path)
 
 
+def set_windows_app_id():
+    """Without this, Windows groups the window under python.exe and shows Python's
+    taskbar icon instead of ours. Must run before the first window is created."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+                f"CalcLearningApp.{__version__}")
+        except Exception:
+            log.warning("Couldn't set the Windows app id; the taskbar may show Python's icon")
+
+
 def load_icon(app):
     """Window/taskbar icon: assets/icon.ico or assets/icon.png, whichever exists."""
     for name in ("icon.ico", "icon.png"):
@@ -87,6 +99,7 @@ def start_prerender(app):
 
 def main():
     setup_logging()
+    set_windows_app_id()
     app = QApplication(sys.argv)
     app.setApplicationName(APP_TITLE)
     app.setApplicationVersion(__version__)
