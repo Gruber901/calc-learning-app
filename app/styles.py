@@ -61,6 +61,23 @@ QPushButton:checked {
     background-color: #2b2f3a;
 }
 
+/* Nav tabs: flat until hovered, the current screen stays highlighted */
+QPushButton#navTab { background-color: transparent; color: #c8cad6; }
+QPushButton#navTab:hover { background-color: #3a3f4d; color: white; }
+QPushButton#navTab:checked { background-color: #3b6ea5; color: white; border: none; }
+
+/* Home screen */
+QLabel#HomeTitle { font-size: 36px; font-weight: bold; }
+QLabel#HomeIntro { color: #b8bac8; }
+QPushButton#continueBtn { padding: 12px 22px; font-weight: bold; }
+#HomeCard { background: #2a2b38; border: 2px solid transparent; border-radius: 12px; }
+#HomeCard:hover { border-color: #38bdf8; }
+QLabel#HomeCardTitle { font-size: 26px; font-weight: bold; }
+QLabel#HomeCardText { font-size: 18px; color: #b8bac8; }
+
+/* Learn sidebar: lessons that aren't written yet */
+QTreeView::item:disabled { color: #6b6d7a; }
+
 #GraphCard { background: #2a2b38; border: 2px solid transparent; border-radius: 10px; }
 #GraphCard:hover { border-color: #38bdf8; }
 #GraphCard[soon="true"] { background: #23242e; color: #777; }

@@ -2,7 +2,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QLineEdit,
                                QTreeWidget, QTreeWidgetItem)
 
-from app.content import load_all, load_outline, load_lesson, iter_leaves
+from app.content import load_all, load_outline, load_lesson, iter_leaves, lesson_exists
 
 
 class LessonSidebar(QWidget):
@@ -60,6 +60,10 @@ class LessonSidebar(QWidget):
                 item.setFlags(Qt.ItemIsEnabled)            # group: not selectable
                 found = self._add_nodes(item, n["children"], q)
                 current = current or found
+            elif not lesson_exists(n["lesson"]):           # planned but not written yet
+                item.setText(0, f"{n['title']} (soon)")
+                item.setToolTip(0, f"{n['title']}: coming soon")
+                item.setFlags(Qt.NoItemFlags)              # greyed out, can't be selected
             else:
                 item.setData(0, Qt.UserRole, n["lesson"])
                 if n["lesson"] == self._current_id:
@@ -104,4 +108,6 @@ class LessonSidebar(QWidget):
         self._rebuild("", expand)
 
     def first_lesson_id(self):
-        return next(iter_leaves(self._outline))["lesson"]
+        """The first lesson in the outline that has been written."""
+        return next(leaf["lesson"] for leaf in iter_leaves(self._outline)
+                    if lesson_exists(leaf["lesson"]))

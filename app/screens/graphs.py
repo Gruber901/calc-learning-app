@@ -5,6 +5,7 @@ from PySide6.QtGui import QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (QGridLayout, QHBoxLayout, QLabel, QPushButton,
                                QScrollArea, QStackedWidget, QVBoxLayout, QWidget)
 
+from app.content import lesson_exists
 from app.graph_registry import GRAPHS
 from app.widgets.graph_card import GraphCard
 
@@ -79,7 +80,7 @@ class GraphDetail(QWidget):
         self.entry = entry
         self.title.setText(entry.title)
         self.hint.setText(entry.hint)
-        self.learn_btn.setVisible(bool(entry.lesson_id))
+        self.learn_btn.setVisible(lesson_exists(entry.lesson_id))   # hide links to unwritten lessons
         self.live = entry.factory()                # fresh widget = default state
         self.body.addWidget(self.live, 1)
 
@@ -91,7 +92,7 @@ class GraphDetail(QWidget):
 
 
 class GraphsScreen(QWidget):
-    learn_requested = Signal(str)   # topic_id; connect this in main_window later
+    learn_requested = Signal(str)   # a lesson id
 
     def __init__(self):
         super().__init__()
@@ -118,8 +119,9 @@ class GraphsScreen(QWidget):
         grid.setColumnStretch(0, 1)
         grid.setColumnStretch(1, 1)
 
-        for i, entry in enumerate(GRAPHS):
-            pix = make_thumbnail(entry) if entry.factory else None
+        built = [e for e in GRAPHS if e.factory]       # placeholders (no widget yet) are hidden
+        for i, entry in enumerate(built):
+            pix = make_thumbnail(entry)
             card = GraphCard(entry, pix)
             card.clicked.connect(self.open_graph)
             grid.addWidget(card, i // 2, i % 2)       # 2 columns, scroll for more

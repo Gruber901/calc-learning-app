@@ -1,4 +1,4 @@
-from PySide6.QtCore import QTimer, Qt
+from PySide6.QtCore import QTimer, Qt, Signal
 from PySide6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QScrollArea,
                                QLabel, QSplitter, QFrame)
 
@@ -20,6 +20,8 @@ def _link_html(html):
 
 
 class LearnScreen(QWidget):
+    lesson_shown = Signal(str)      # a lesson id, every time a lesson is drawn
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self._topics = {t["id"]: t for t in load_all()}
@@ -64,6 +66,9 @@ class LearnScreen(QWidget):
         else:
             self.show_lesson(self.sidebar.first_lesson_id(), expand=expand)
 
+    def lesson_title(self, lesson_id):
+        return self._titles.get(lesson_id, lesson_id)
+
     def show_lesson(self, lesson_id, topic_id=None, expand=True):
         self.sidebar.select_lesson(lesson_id, expand)    # moves highlight silently
         self._render_lesson(lesson_id, topic_id)
@@ -99,6 +104,7 @@ class LearnScreen(QWidget):
         if topic_id in anchors:
             target = anchors[topic_id]
             QTimer.singleShot(50, lambda: self.scroll.ensureWidgetVisible(target, 0, 20))
+        self.lesson_shown.emit(lesson_id)
 
     def _summary_block(self, block, anchors):
         """Recap box: one row per topic id (name link + formula). Rows are built lazily on

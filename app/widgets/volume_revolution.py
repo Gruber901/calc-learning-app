@@ -3,35 +3,45 @@
 Left  = 2D plot of the curve(s) with the current slice as a vertical segment.
 Right = 3D solid with the same slice drawn as a disk / washer.
 """
+import matplotlib
 import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
+from matplotlib.ticker import MaxNLocator
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QPushButton,
                                QSlider, QVBoxLayout, QWidget)
+
+from app.widgets.formula_view import FormulaView
+
+# Dragging rotates like a turntable: left-right spins around, up-down tilts, and the
+# solid never rolls sideways. matplotlib 3.10+ defaults to "arcball", which rolls
+# freely and made the solid jump around. Older versions already behave like "azel".
+if "axes3d.mouserotationstyle" in matplotlib.rcParams:
+    matplotlib.rcParams["axes3d.mouserotationstyle"] = "azel"
 
 # --- DATA START ---
 # One entry per dropdown choice. A disk is a washer with r = None (radius 0).
 # The widget only reads this table, so adding an option never touches drawing code.
 OPTIONS = [
     {"label": "y = x",  "R": lambda x: x, "r": None,
-     "a": 0, "b": 2, "a_txt": "0", "b_txt": "2",
-     "integrand": "(x)<sup>2</sup>", "exact_txt": "8π/3", "exact_val": 8 * np.pi / 3},
+     "a": 0, "b": 2, "a_tex": "0", "b_tex": "2",
+     "integrand": r"(x)^2", "exact_tex": r"\dfrac{8\pi}{3}", "exact_val": 8 * np.pi / 3},
     {"label": "y = x²", "R": lambda x: x ** 2, "r": None,
-     "a": 0, "b": 2, "a_txt": "0", "b_txt": "2",
-     "integrand": "(x<sup>2</sup>)<sup>2</sup>", "exact_txt": "32π/5", "exact_val": 32 * np.pi / 5},
+     "a": 0, "b": 2, "a_tex": "0", "b_tex": "2",
+     "integrand": r"(x^2)^2", "exact_tex": r"\dfrac{32\pi}{5}", "exact_val": 32 * np.pi / 5},
     {"label": "y = √x", "R": lambda x: np.sqrt(x), "r": None,
-     "a": 0, "b": 4, "a_txt": "0", "b_txt": "4",
-     "integrand": "(√x)<sup>2</sup>", "exact_txt": "8π", "exact_val": 8 * np.pi},
+     "a": 0, "b": 4, "a_tex": "0", "b_tex": "4",
+     "integrand": r"(\sqrt{x})^2", "exact_tex": r"8\pi", "exact_val": 8 * np.pi},
     {"label": "y = sin x", "R": lambda x: np.sin(x), "r": None,
-     "a": 0, "b": np.pi, "a_txt": "0", "b_txt": "π",
-     "integrand": "(sin x)<sup>2</sup>", "exact_txt": "π<sup>2</sup>/2", "exact_val": np.pi ** 2 / 2},
+     "a": 0, "b": np.pi, "a_tex": "0", "b_tex": r"\pi",
+     "integrand": r"(\sin x)^2", "exact_tex": r"\dfrac{\pi^2}{2}", "exact_val": np.pi ** 2 / 2},
     {"label": "Washer: y = x and y = x²", "R": lambda x: x, "r": lambda x: x ** 2,
-     "a": 0, "b": 1, "a_txt": "0", "b_txt": "1",
-     "integrand": "(x)<sup>2</sup> − (x<sup>2</sup>)<sup>2</sup>", "exact_txt": "2π/15", "exact_val": 2 * np.pi / 15},
+     "a": 0, "b": 1, "a_tex": "0", "b_tex": "1",
+     "integrand": r"\left[(x)^2 - (x^2)^2\right]", "exact_tex": r"\dfrac{2\pi}{15}", "exact_val": 2 * np.pi / 15},
     {"label": "Washer: y = √x and y = x²", "R": lambda x: np.sqrt(x), "r": lambda x: x ** 2,
-     "a": 0, "b": 1, "a_txt": "0", "b_txt": "1",
-     "integrand": "(√x)<sup>2</sup> − (x<sup>2</sup>)<sup>2</sup>", "exact_txt": "3π/10", "exact_val": 3 * np.pi / 10},
+     "a": 0, "b": 1, "a_tex": "0", "b_tex": "1",
+     "integrand": r"\left[(\sqrt{x})^2 - (x^2)^2\right]", "exact_tex": r"\dfrac{3\pi}{10}", "exact_val": 3 * np.pi / 10},
 ]
 # --- DATA END ---
 
@@ -65,9 +75,7 @@ class VolumeRevolution(QWidget):
         self.canvas3d = FigureCanvasQTAgg(self.fig3d)
 
         # --- labels
-        self.equation = QLabel()
-        self.equation.setTextFormat(Qt.RichText)
-        self.equation.setAlignment(Qt.AlignCenter)
+        self.equation = FormulaView()          # rendered math, same card as Area Plot
         self.slice_info = QLabel()
         self.slice_info.setAlignment(Qt.AlignCenter)
 
@@ -106,13 +114,13 @@ class VolumeRevolution(QWidget):
         self._slice2d = None
         self._slice3d = None
         self._opt = OPTIONS[0]
+        self._clamp_cid = None
 
         # --- signals: dropdown = full redraw, slider = highlight only
         self.picker.currentIndexChanged.connect(self._on_option_changed)
         self.slider.valueChanged.connect(self._update_slice)
 
-        # rotation fixes: keep the horizon level, and let the wheel zoom
-        self.canvas3d.mpl_connect("motion_notify_event", self._keep_level)
+        # the mouse wheel zooms the 3D box
         self.canvas3d.mpl_connect("scroll_event", self._zoom)
 
         self._on_option_changed(0)
@@ -123,10 +131,11 @@ class VolumeRevolution(QWidget):
         self.ax3d.view_init(elev=elev, azim=azim, roll=0)
         self.canvas3d.draw_idle()
 
-    def _keep_level(self, event):
-        """Stop the solid from tilting sideways (roll) while dragging."""
-        if event.inaxes is self.ax3d and self.ax3d.roll != 0:
-            self.ax3d.roll = 0
+    def _clamp_tilt(self, event):
+        """Stop the tilt at straight down / straight up, so the solid never flips over."""
+        ax = self.ax3d
+        if event.inaxes is ax and abs(ax.elev) > 90:
+            ax.view_init(elev=max(-90, min(90, ax.elev)), azim=ax.azim, roll=0)
 
     def _zoom(self, event):
         """Mouse wheel zooms the 3D box in and out."""
@@ -196,12 +205,18 @@ class VolumeRevolution(QWidget):
         self._zoom_level = 1.0
         ax3.set_box_aspect(self._base_aspect, zoom=1.0)
         ax3.set_xlabel("x")
+        ax3.xaxis.set_major_locator(MaxNLocator(3))   # the x axis is short: avoid crowded ticks
         self.ax3d = ax3
 
+        # Connected after the new axes so it runs after matplotlib's own drag handler.
+        if self._clamp_cid is not None:
+            self.canvas3d.mpl_disconnect(self._clamp_cid)
+        self._clamp_cid = self.canvas3d.mpl_connect("motion_notify_event", self._clamp_tilt)
+
         # equation line (depends on option only)
-        self.equation.setText(
-            f"V = π ∫<sup>{o['b_txt']}</sup><sub>{o['a_txt']}</sub> "
-            f"{o['integrand']} dx = {o['exact_txt']}")
+        self.equation.set_latex(
+            rf"V = \pi \int_{{{o['a_tex']}}}^{{{o['b_tex']}}} {o['integrand']}\,dx"
+            rf" = {o['exact_tex']}")
 
         self._slice2d = None
         self._slice3d = None
@@ -225,7 +240,7 @@ class VolumeRevolution(QWidget):
         RAD, TH = np.meshgrid(rad, theta)
         self._slice3d = self.ax3d.plot_surface(
             np.full_like(RAD, t), RAD * np.cos(TH), RAD * np.sin(TH),
-            color="#d62728", alpha=0.9, linewidth=0, zorder=10)
+            color="#d62728", alpha=0.9, linewidth=0, shade=False, zorder=10)
 
         area = np.pi * (R ** 2 - r ** 2)
         if o["r"]:

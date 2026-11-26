@@ -30,6 +30,11 @@ def iter_leaves(nodes):
             yield n
 
 
+def lesson_exists(lesson_id):
+    """True if the lesson has been written (its JSON file exists)."""
+    return bool(lesson_id) and (LESSONS_DIR / f"{lesson_id}.json").exists()
+
+
 def load_lesson(lesson_id):
     path = LESSONS_DIR / f"{lesson_id}.json"
     if not path.exists():
