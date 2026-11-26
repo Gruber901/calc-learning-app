@@ -1,3 +1,6 @@
+import hashlib
+import inspect
+import logging
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
@@ -7,10 +10,14 @@ from PySide6.QtWidgets import (QGridLayout, QHBoxLayout, QLabel, QPushButton,
 
 from app.content import lesson_exists
 from app.graph_registry import GRAPHS
+from app.paths import app_data_dir
 from app.widgets.graph_card import GraphCard
 
-THUMB_DIR = Path(__file__).resolve().parents[2] / "assets" / "thumbnails"
+THUMB_DIR = Path(__file__).resolve().parents[2] / "assets" / "thumbnails"   # hand-made overrides
+THUMB_SIZE = (640, 420)
+THUMB_VERSION = 1        # bump to throw away every cached thumbnail
 GALLERY_MAX_W, DETAIL_MAX_W = 1000, 1200
+log = logging.getLogger(__name__)
 
 
 def centered(inner, max_width):
@@ -25,17 +32,36 @@ def centered(inner, max_width):
     return outer
 
 
+def _thumb_cache_path(entry):
+    """Cached thumbnail file. The name changes whenever the widget's source file changes,
+    so editing a graph's code automatically makes a fresh thumbnail."""
+    try:
+        src = Path(inspect.getsourcefile(entry.factory))
+        stamp = f"{src.stat().st_mtime_ns}-{src.stat().st_size}"
+    except (TypeError, OSError):
+        stamp = "nosrc"
+    key = hashlib.md5(f"{entry.id}|{stamp}|{THUMB_SIZE}|{THUMB_VERSION}".encode()).hexdigest()
+    d = app_data_dir() / "thumbnails"
+    d.mkdir(parents=True, exist_ok=True)
+    return d / f"{entry.id}-{key[:12]}.png"
+
+
 def make_thumbnail(entry):
     override = THUMB_DIR / f"{entry.id}.png"       # hand-made image wins
     if override.exists():
         return QPixmap(str(override))
+    cached = _thumb_cache_path(entry)
+    if cached.exists():
+        return QPixmap(str(cached))
     w = entry.factory()
     w.setAttribute(Qt.WA_DontShowOnScreen, True)   # render for real, but invisibly
-    w.resize(640, 420)
+    w.resize(*THUMB_SIZE)
     w.show()
     pix = getattr(w, "canvas", w).grab()           # just the plot if the widget has one
     w.close()
     w.deleteLater()
+    if not pix.save(str(cached)):
+        log.warning("Couldn't save thumbnail %s", cached)
     return pix
 
 
@@ -98,7 +124,8 @@ class GraphsScreen(QWidget):
         super().__init__()
         self.entries = {e.id: e for e in GRAPHS}
         self.stack = QStackedWidget()
-        self.stack.addWidget(self._build_gallery())   # index 0
+        self._gallery = None                          # built the first time the screen is shown
+        self.stack.addWidget(QWidget())               # index 0: stand-in until then
         self.detail = GraphDetail()
         self.stack.addWidget(self.detail)             # index 1
 
@@ -109,6 +136,19 @@ class GraphsScreen(QWidget):
         self.detail.back_requested.connect(self.show_gallery)
         self.detail.learn_requested.connect(self.learn_requested)
         QShortcut(QKeySequence(Qt.Key_Escape), self, activated=self._on_escape)
+
+    def showEvent(self, event):
+        """Build the gallery (and its thumbnails) on first view, not at app startup."""
+        if self._gallery is None:
+            self._gallery = self._build_gallery()
+            stand_in = self.stack.widget(0)
+            showing_gallery = self.stack.currentIndex() == 0
+            self.stack.insertWidget(0, self._gallery)
+            self.stack.removeWidget(stand_in)
+            stand_in.deleteLater()
+            if showing_gallery:
+                self.stack.setCurrentIndex(0)
+        super().showEvent(event)
 
     def _build_gallery(self):
         inner = QWidget()

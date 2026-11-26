@@ -46,6 +46,10 @@ assets/fonts/           bundled Open Sans
   Inline math goes between `$...$` and uses matplotlib mathtext, which supports a subset of LaTeX.
 - **A graph:** write a widget in `app/widgets/` and register it in `app/graph_registry.py`.
 
+### App icon
+
+Put `icon.ico` (preferred on Windows) or `icon.png` in `assets/` and it is used for the window and taskbar.
+
 ## Development
 
 ```powershell

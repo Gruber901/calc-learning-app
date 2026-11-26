@@ -14,11 +14,12 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
 from app.paths import app_data_dir
+from app.styles import PALETTE
 
 # Textbook-style math font, for every math image in the app (and the prerender process).
 matplotlib.rcParams["mathtext.fontset"] = "cm"
 
-LESSON_TEXT = "#1a1a1a"   # text color on the light Learn page
+LESSON_TEXT = PALETTE["paper_text"]   # text color on the light Learn page
 MATH_STROKE = 0.6         # outline width (pt) that thickens thin math strokes; 0 = off
 DPI = 300                 # render sharp...
 BASE_DPI = 100            # ...then tell Qt to display it at 100-dpi size

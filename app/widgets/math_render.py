@@ -8,6 +8,7 @@ from functools import lru_cache
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPainter
 
+from app.styles import PALETTE
 from app.widgets.math_cache import ensure_png
 
 DPI = 220                                        # render big, draw smaller = sharp
@@ -15,7 +16,7 @@ LINE_GAP = int(DPI * 0.08)                       # pixels between stacked lines
 CARD_STROKE = 0                                  # no outline: thinner than lesson math
 
 
-def render_latex(latex, size_pt=30, color="#1d2939"):
+def render_latex(latex, size_pt=30, color=PALETTE["card_ink"]):
     """latex: one string, or a list of strings drawn as stacked, centered lines.
     Returns a QImage, or None if any line isn't valid mathtext."""
     lines = (latex,) if isinstance(latex, str) else tuple(latex)   # lists aren't hashable

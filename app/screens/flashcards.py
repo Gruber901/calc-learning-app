@@ -26,7 +26,9 @@ class FlashcardsScreen(QWidget):
         self._category = None
         self._topics = []
         self._queue = []
-        self._history = []              # snapshots of the queue before each grade
+        self._history = []              # (queue, missed) snapshots before each grade
+        self._missed = set()            # ids graded Incorrect/Almost at least once this session
+        self._revealed = False          # has the current card been flipped to its back yet?
         self._build_ui()
         self._apply_category()
 
@@ -78,6 +80,10 @@ class FlashcardsScreen(QWidget):
         root.addLayout(header)
         root.addWidget(self.card, stretch=1)
         root.addLayout(row)
+        hint = QLabel("Space: flip    1: Incorrect    2: Almost    3 or →: Correct    ←: Back")
+        hint.setObjectName("hint")
+        hint.setAlignment(Qt.AlignCenter)
+        root.addWidget(hint)
 
         self.restart_btn.clicked.connect(lambda: self.start_session(self._topics))
         self.back_btn.clicked.connect(self._go_back)
@@ -91,10 +97,15 @@ class FlashcardsScreen(QWidget):
                   self.correct_btn, self.info_btn, self.restart_btn):
             b.setFocusPolicy(Qt.NoFocus)
 
+        self.card.turned.connect(self._on_turned)
+
         self._add_shortcut("Space", self.card.flip)
         self._add_shortcut("Left", self._go_back)
+        self._add_shortcut("1", self.incorrect_btn.click)      # clicks do nothing while disabled
+        self._add_shortcut("2", self.almost_btn.click)
+        self._add_shortcut("3", self.correct_btn.click)
         for key in ("Right", "Return", "Enter"):          # Return = main key, Enter = keypad
-            self._add_shortcut(key, self.correct_btn.click)
+            self._add_shortcut(key, self._flip_or_correct)
 
     # --- session logic ---------------------------------------------------
     def _select_category(self, key):
@@ -109,15 +120,20 @@ class FlashcardsScreen(QWidget):
         self._topics = topics
         self._queue = random.sample(topics, len(topics))
         self._history.clear()                 # a fresh session has nothing to go back to
+        self._missed.clear()
         self._show_current()
 
     def _show_current(self):
         done = not self._queue
         self.info_btn.setEnabled(not done)
         self.back_btn.setEnabled(bool(self._history))    # only if there's something to undo
-        self._set_grading(True)
+        self._revealed = False
+        self._set_grading(False)               # unlocked when the card is flipped
         if done:
-            self.card.set_card("All done!", "", "You got every card correct.")
+            total = len(self._topics)
+            first_try = total - len(self._missed)
+            self.card.set_card(f"Deck done!\n{total} cards, {first_try} right the first time.",
+                               "", "Press Restart to go through the deck again.")
         else:
             t = self._queue[0]
             self.card.set_card(t["name"], t.get("formula", ""), t.get("explanation", ""), t.get("latex", ""), t.get("name_latex", ""))
@@ -126,8 +142,10 @@ class FlashcardsScreen(QWidget):
     def _grade(self, result):
         if not self._queue:
             return
-        self._history.append(list(self._queue))   # snapshot BEFORE changing the queue
+        self._history.append((list(self._queue), set(self._missed)))   # snapshot BEFORE changing anything
         card = self._queue.pop(0)
+        if result != "correct":
+            self._missed.add(card["id"])
         if result == "incorrect":
             self._queue.append(card)                                 # back of the line
         elif result == "almost":
@@ -138,12 +156,26 @@ class FlashcardsScreen(QWidget):
     def _go_back(self):
         if not self._history:
             return
-        self._queue = self._history.pop()     # restore the queue exactly as it was
+        self._queue, self._missed = self._history.pop()   # restore exactly as it was
         self._show_current()                  # redraws and starts the card on its front
 
     def _on_info(self):
         if self._queue:
             self.info_requested.emit(self._queue[0]["id"])
+
+    def _on_turned(self, to_back):
+        if to_back and self._queue:          # seen the answer: grading allowed from now on
+            self._revealed = True
+            self._set_grading(True)
+
+    def _flip_or_correct(self):
+        """→ / Enter: show the answer first, then grade Correct on the next press."""
+        if not self._queue:
+            return
+        if self._revealed:
+            self.correct_btn.click()
+        else:
+            self.card.flip()
 
     # --- helpers ---------------------------------------------------------
     def _set_grading(self, enabled):

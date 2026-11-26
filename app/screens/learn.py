@@ -9,9 +9,10 @@ from app.widgets.math_label import MathLabel, RichLabel
 from app.widgets.question_block import QuestionBlock
 from app.widgets.example_block import ExampleBlock
 from app.widgets.grip_splitter import GripSplitter
+from app.styles import PALETTE
 
 
-LINK_COLOR = "#0b4f9e"      # dark blue, readable on the off-white page
+LINK_COLOR = PALETTE["paper_link"]      # dark blue, readable on the off-white page
 
 
 def _link_html(html):
@@ -31,7 +32,7 @@ class LearnScreen(QWidget):
         self.sidebar = LessonSidebar()
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
-        self.scroll.setStyleSheet("QScrollArea { background:#f7f5ef; border:none; }")
+        self.scroll.setObjectName("lessonScroll")          # styled in app/styles.py
 
         self.splitter = GripSplitter(Qt.Horizontal)
         self.splitter.setHandleWidth(10)                 # wide enough for the grip dots
@@ -47,9 +48,16 @@ class LearnScreen(QWidget):
         layout.addWidget(self.splitter)
 
         self.sidebar.lesson_selected.connect(self._render_lesson)
+        self._pending = None            # (lesson_id, topic_id) to draw when the screen is shown
         self.show_lesson(self.sidebar.first_lesson_id(), expand=False)
-    
-    
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self._pending:                # drawn on first view, not at app startup
+            lesson_id, topic_id = self._pending
+            self._pending = None
+            self._render_lesson(lesson_id, topic_id)
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.sidebar.setMaximumWidth(self.width() // 2)   # cap at 50% of window
@@ -61,6 +69,7 @@ class LearnScreen(QWidget):
         if lesson_id:
             self.show_lesson(lesson_id, topic_id, expand)
         elif topic_id in self._topics:
+            self._pending = None
             self._render_orphan(topic_id)
         else:
             self.show_lesson(self.sidebar.first_lesson_id(), expand=expand)
@@ -70,7 +79,11 @@ class LearnScreen(QWidget):
 
     def show_lesson(self, lesson_id, topic_id=None, expand=True):
         self.sidebar.select_lesson(lesson_id, expand)    # moves highlight silently
-        self._render_lesson(lesson_id, topic_id)
+        if self.isVisible():
+            self._pending = None
+            self._render_lesson(lesson_id, topic_id)
+        else:
+            self._pending = (lesson_id, topic_id)        # drawn by showEvent
 
     # --- rendering ---
     def _render_lesson(self, lesson_id, topic_id=None):
@@ -112,7 +125,7 @@ class LearnScreen(QWidget):
         box.setObjectName("lessonSummary")
         v = QVBoxLayout(box)
         title = QLabel(block.get("title", "Recap"))
-        title.setStyleSheet("font-size:18px; font-weight:bold;")
+        title.setObjectName("summaryTitle")
         v.addWidget(title)
         for tid in block.get("ids", []):
             topic = self._topics.get(tid)
@@ -147,7 +160,7 @@ class LearnScreen(QWidget):
         col = QVBoxLayout(page)
         col.setSpacing(16)
         title = QLabel(title_text)
-        title.setStyleSheet("font-size:24px; font-weight:bold;")
+        title.setObjectName("lessonTitle")
         col.addWidget(title)
         return page, col
 
@@ -162,7 +175,7 @@ class LearnScreen(QWidget):
 
         if show_name:
             name = QLabel(topic["name"])
-            name.setStyleSheet("font-size:18px; font-weight:bold;")
+            name.setObjectName("topicName")
             v.addWidget(name)
         v.addWidget(MathLabel(topic.get("formula", ""), topic.get("latex")))
 

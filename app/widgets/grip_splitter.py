@@ -2,9 +2,11 @@ from PySide6.QtCore import Qt, QRectF
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QSplitter, QSplitterHandle
 
-LINE = QColor("#4a4f5c")
-LINE_HOVER = QColor("#3a6ea5")
-GRIP = QColor("#9aa0ae")
+from app.styles import PALETTE
+
+LINE = QColor(PALETTE["splitter_line"])
+LINE_HOVER = QColor(PALETTE["accent"])
+GRIP = QColor(PALETTE["splitter_grip"])
 
 
 class GripHandle(QSplitterHandle):

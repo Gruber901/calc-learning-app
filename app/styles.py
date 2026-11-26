@@ -1,99 +1,149 @@
 # app/styles.py
-STYLESHEET = """
+"""The app's colors and font sizes, and the global Qt stylesheet built from them.
+
+Change a color here and every screen that uses it follows. Widgets that paint
+themselves (FlipCard, FormulaView, GripSplitter) import PALETTE too.
+Plot colors inside individual graphs (e.g. sin = red on the unit circle) stay in
+those widgets, because they carry meaning there.
+No Qt import here, so math_cache (which runs without Qt) can use it as well.
+"""
+from string import Template
+
+PALETTE = {
+    # dark app chrome
+    "bg": "#1e1f29",              # screen background
+    "surface": "#2a2b38",         # cards on the dark background
+    "surface_muted": "#23242e",
+    "nav_bg": "#2b2f3a",
+    "nav_hover": "#3a3f4d",
+    "text": "#f0f0f5",
+    "text_muted": "#b8bac8",
+    "text_nav": "#c8cad6",
+    "text_disabled": "#6b6d7a",
+    "accent": "#3b6ea5",          # buttons, current nav tab
+    "accent_hover": "#4a85c5",
+    "accent_pressed": "#2d5584",
+    "accent_checked": "#186bc9",
+    "accent_checked_border": "#1d4ed8",
+    "focus": "#38bdf8",           # card hover outline
+    "disabled_bg": "#444654",
+    "disabled_text": "#888a99",
+    "splitter_line": "#4a4f5c",
+    "splitter_grip": "#9aa0ae",
+    # flashcard grading
+    "incorrect": "#c0392b", "incorrect_hover": "#e74c3c",
+    "almost": "#d68910", "almost_hover": "#f39c12",
+    "correct": "#1e8449", "correct_hover": "#27ae60",
+    "secondary": "#34495e", "secondary_hover": "#4a6278",
+    "grade_disabled_bg": "#555555", "grade_disabled_text": "#999999",
+    # light "paper" surfaces: lesson page, flashcards, formula cards
+    "paper": "#f7f5ef",
+    "paper_box": "#ece8dc",
+    "paper_rule": "#c9c4b5",
+    "paper_text": "#1a1a1a",
+    "paper_link": "#0b4f9e",
+    "paper_choice": "#53afd4",
+    "card": "#ffffff",
+    "card_border": "#d0d5dd",
+    "card_ink": "#1d2939",
+    # answer feedback on the paper page
+    "right_bg": "#dff0d8", "right_border": "#b6d7a8",
+    "wrong_bg": "#f8d7da", "wrong_border": "#e6a8ae",
+    "reveal_bg": "#fff3cd", "reveal_border": "#e6d28a",
+}
+
+BASE_FONT_PX = 18       # buttons, nav, sidebar, graph controls
+LESSON_FONT_PX = 22     # body text on the lesson page
+
+_QSS = Template("""
 /* Default text size and screen background */
 QWidget {
-    background-color: #1e1f29;
-    color: #f0f0f5;
+    background-color: $bg;
+    color: $text;
     font-family: "Open Sans";   /* family name inside assets/fonts/OpenSans-*.ttf */
-    font-size: 22px;
-
+    font-size: ${base_px}px;
 }
 
 /* Labels inherit the background instead of painting their own box */
-QLabel {
-    background-color: transparent;
-}
+QLabel { background-color: transparent; }
 
 /* Buttons */
 QPushButton {
-    background-color: #3b6ea5;
+    background-color: $accent;
     color: white;
     border: none;
     border-radius: 6px;
     padding: 8px 16px;
-
-
 }
-QPushButton#incorrectBtn { background-color: #c0392b; color: white; border-radius: 8px; }
-QPushButton#incorrectBtn:hover { background-color: #e74c3c; }
-
-QPushButton#almostBtn { background-color: #d68910; color: white; border-radius: 8px; }
-QPushButton#almostBtn:hover { background-color: #f39c12; }
-
-QPushButton#correctBtn { background-color: #1e8449; color: white; border-radius: 8px; }
-QPushButton#correctBtn:hover { background-color: #27ae60; }
-
-QPushButton#navBtn { background-color: #34495e; color: white; border-radius: 8px; }
-QPushButton#navBtn:hover { background-color: #4a6278; }
-
+QPushButton#incorrectBtn { background-color: $incorrect; color: white; border-radius: 8px; }
+QPushButton#incorrectBtn:hover { background-color: $incorrect_hover; }
+QPushButton#almostBtn { background-color: $almost; color: white; border-radius: 8px; }
+QPushButton#almostBtn:hover { background-color: $almost_hover; }
+QPushButton#correctBtn { background-color: $correct; color: white; border-radius: 8px; }
+QPushButton#correctBtn:hover { background-color: $correct_hover; }
+QPushButton#navBtn { background-color: $secondary; color: white; border-radius: 8px; }
+QPushButton#navBtn:hover { background-color: $secondary_hover; }
 QPushButton#incorrectBtn:disabled, QPushButton#almostBtn:disabled,
 QPushButton#correctBtn:disabled, QPushButton#navBtn:disabled {
-    background-color: #555; color: #999;
+    background-color: $grade_disabled_bg; color: $grade_disabled_text;
 }
-QPushButton:hover {
-    background-color: #4a85c5;
-}
-QPushButton:pressed {
-    background-color: #2d5584;
-}
-QPushButton:disabled {
-    background-color: #444654;
-    color: #888a99;
-}
-
+QPushButton:hover { background-color: $accent_hover; }
+QPushButton:pressed { background-color: $accent_pressed; }
+QPushButton:disabled { background-color: $disabled_bg; color: $disabled_text; }
 QPushButton:checked {
-    background-color: #186bc9;
+    background-color: $accent_checked;
     color: white;
-    border: 1px solid #1d4ed8;
+    border: 1px solid $accent_checked_border;
 }
 
-#navBar {
-    background-color: #2b2f3a;
-}
+#navBar { background-color: $nav_bg; }
 
 /* Nav tabs: flat until hovered, the current screen stays highlighted */
-QPushButton#navTab { background-color: transparent; color: #c8cad6; }
-QPushButton#navTab:hover { background-color: #3a3f4d; color: white; }
-QPushButton#navTab:checked { background-color: #3b6ea5; color: white; border: none; }
+QPushButton#navTab { background-color: transparent; color: $text_nav; }
+QPushButton#navTab:hover { background-color: $nav_hover; color: white; }
+QPushButton#navTab:checked { background-color: $accent; color: white; border: none; }
 
 /* Home screen */
 QLabel#HomeTitle { font-size: 36px; font-weight: bold; }
-QLabel#HomeIntro { color: #b8bac8; }
+QLabel#HomeIntro { color: $text_muted; }
 QPushButton#continueBtn { padding: 12px 22px; font-weight: bold; }
-#HomeCard { background: #2a2b38; border: 2px solid transparent; border-radius: 12px; }
-#HomeCard:hover { border-color: #38bdf8; }
+#HomeCard { background: $surface; border: 2px solid transparent; border-radius: 12px; }
+#HomeCard:hover { border-color: $focus; }
 QLabel#HomeCardTitle { font-size: 26px; font-weight: bold; }
-QLabel#HomeCardText { font-size: 18px; color: #b8bac8; }
+QLabel#HomeCardText { color: $text_muted; }
+
+/* Small grey hint lines (keyboard shortcuts etc.) */
+QLabel#hint { color: $text_muted; font-size: 15px; }
 
 /* Learn sidebar: lessons that aren't written yet */
-QTreeView::item:disabled { color: #6b6d7a; }
+QTreeView::item:disabled { color: $text_disabled; }
 
-#GraphCard { background: #2a2b38; border: 2px solid transparent; border-radius: 10px; }
-#GraphCard:hover { border-color: #38bdf8; }
-#GraphCard[soon="true"] { background: #23242e; color: #777; }
+#GraphCard { background: $surface; border: 2px solid transparent; border-radius: 10px; }
+#GraphCard:hover { border-color: $focus; }
+#GraphCard[soon="true"] { background: $surface_muted; color: #777; }
 #GraphCard[soon="true"]:hover { border-color: transparent; }
 #GraphTitle { font-size: 20px; font-weight: bold; margin-left: 12px; }
 
 /* Learn screen: light "paper" page */
-#lessonPage { background-color: #f7f5ef; }
+QScrollArea#lessonScroll { background-color: $paper; border: none; }
+#lessonPage { background-color: $paper; }
 #lessonPage QWidget { background-color: transparent; }
-#lessonPage QLabel, #lessonPage QRadioButton { color: #1a1a1a; background-color: transparent; }
-#lessonPage QWidget#choiceRow[selected="true"] { background-color: #53afd4; border-radius: 6px; }
-#lessonPage QLabel#lessonHeading { font-size: 20px; font-weight: bold; margin-top: 14px; padding-bottom: 4px; border-bottom: 2px solid #c9c4b5; }
-#lessonPage QFrame#lessonSummary { background-color: #ece8dc; border: 1px solid #c9c4b5; border-radius: 8px; }
-#lessonPage QPushButton { background-color: #3b6ea5; color: white; }
+#lessonPage QLabel, #lessonPage QRadioButton, #lessonPage QPushButton { font-size: ${lesson_px}px; }
+#lessonPage QLabel, #lessonPage QRadioButton { color: $paper_text; background-color: transparent; }
+#lessonPage QLabel#lessonTitle { font-size: 24px; font-weight: bold; }
+#lessonPage QLabel#topicName, #lessonPage QLabel#summaryTitle { font-size: 18px; font-weight: bold; }
+#lessonPage QWidget#choiceRow[selected="true"] { background-color: $paper_choice; border-radius: 6px; }
+#lessonPage QWidget#choiceRow[answer="true"] { background-color: $right_bg; border: 1px solid $right_border; border-radius: 6px; }
+#lessonPage QLabel#lessonHeading { font-size: 20px; font-weight: bold; margin-top: 14px; padding-bottom: 4px; border-bottom: 2px solid $paper_rule; }
+#lessonPage QFrame#lessonSummary { background-color: $paper_box; border: 1px solid $paper_rule; border-radius: 8px; }
+#lessonPage QPushButton { background-color: $accent; color: white; }
+#lessonPage QPushButton:disabled { background-color: $paper_rule; color: white; }
+#lessonPage QFrame#feedback[state="right"] { background: $right_bg; border: 1px solid $right_border; border-radius: 6px; }
+#lessonPage QFrame#feedback[state="wrong"] { background: $wrong_bg; border: 1px solid $wrong_border; border-radius: 6px; }
+#lessonPage QFrame#feedback[state="reveal"] { background: $reveal_bg; border: 1px solid $reveal_border; border-radius: 6px; }
 
 QSplitter::handle { background: transparent; }
-QSplitter::handle:hover { background: #3a6ea5; }
+QSplitter::handle:hover { background: $accent; }
+""")
 
-"""
+STYLESHEET = _QSS.substitute(PALETTE, base_px=BASE_FONT_PX, lesson_px=LESSON_FONT_PX)

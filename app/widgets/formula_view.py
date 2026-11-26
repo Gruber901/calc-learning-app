@@ -2,6 +2,7 @@ from PySide6.QtCore import Qt, QPointF, QRectF, QSize
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
+from app.styles import PALETTE
 from app.widgets.math_render import render_latex, DPI
 
 
@@ -41,8 +42,8 @@ class FormulaView(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         rect = QRectF(self.rect()).adjusted(2, 2, -2, -2)
-        p.setPen(QPen(QColor("#d0d5dd"), 2))
-        p.setBrush(QColor("#ffffff"))
+        p.setPen(QPen(QColor(PALETTE["card_border"]), 2))
+        p.setBrush(QColor(PALETTE["card"]))
         p.drawRoundedRect(rect, 18, 18)
         if self._pix:
             sz = self._pix.deviceIndependentSize()

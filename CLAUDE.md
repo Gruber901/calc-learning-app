@@ -18,7 +18,7 @@ The content JSON is hand-edited and is the source of truth. There's no linter or
 
 ## Architecture
 
-**Shell:** `main.py` loads the fonts in `assets/fonts/`, applies the global QSS from `app/styles.py` (a dark theme), and opens `MainWindow`. `app/main_window.py` puts every screen in a `QStackedWidget` behind a top nav bar and connects the cross-screen signals:
+**Shell:** `main.py` loads the fonts in `assets/fonts/` and an optional `assets/icon.ico`/`icon.png`, applies the global QSS from `app/styles.py`, and opens `MainWindow`. `app/styles.py` holds `PALETTE` (every UI color) and `BASE_FONT_PX`/`LESSON_FONT_PX`; the QSS is built from them, and self-painted widgets import `PALETTE` too. Version, author and links (`__version__`, `REPO_URL`, `FEEDBACK_URL`) live in `app/__init__.py` and feed the About dialog. `MainWindow` remembers window geometry, the open screen and the last lesson in `QSettings`. `app/main_window.py` puts every screen in a `QStackedWidget` behind a top nav bar and connects the cross-screen signals:
 - `FlashcardsScreen.info_requested(topic_id)` → `LearnScreen.show_topic`
 - `GraphsScreen.learn_requested(lesson_id)` → `LearnScreen.show_lesson`
 
@@ -32,6 +32,8 @@ The content JSON is hand-edited and is the source of truth. There's no linter or
 **Math image cache:** lesson math is rendered by `app/widgets/math_cache.py` (no Qt) into PNGs kept in `%LOCALAPPDATA%\CalcLearningApp\math_cache`. The key includes the DPI, stroke, matplotlib version and a `RENDER_VERSION`, so bump `RENDER_VERSION` if the drawing code changes; the folder is safe to delete. On launch `main.py` starts `python -m app.prerender` in the background to fill the cache for every lesson (it can also be run by hand). If a snippet isn't cached yet, `RichLabel` renders it on the spot as a fallback. Example solutions are only built when "Show solution" is first clicked.
 
 **Graphs:** `app/graph_registry.py` holds `GRAPHS`, a list of `GraphEntry(id, title, hint, factory, lesson_id)`. The Graphs screen builds its gallery from this list. Thumbnails are a hand-made PNG override if one exists, or else the widget rendered off-screen and grabbed from its `.canvas` if it has one. To add a graph, write a widget in `app/widgets/` (usually a matplotlib canvas inside a QWidget) and register it there. An entry with no `factory` is hidden from the gallery. `lesson_id` must match a `lesson` value in `outline.json`.
+
+**Startup:** the Learn page is drawn on first view (`LearnScreen.showEvent`), and the Graphs gallery is built on first view. Graph thumbnails are cached in `%LOCALAPPDATA%\CalcLearningApp\thumbnails`, keyed by the widget's source file, so editing a graph refreshes its thumbnail.
 
 ## TODO
 - Learn screen: spacing and further formatting polish.

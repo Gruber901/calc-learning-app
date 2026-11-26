@@ -1,8 +1,9 @@
 # app/main_window.py
 from PySide6.QtWidgets import (QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
-                               QPushButton, QStackedWidget, QButtonGroup)
+                               QPushButton, QStackedWidget, QButtonGroup, QMessageBox)
 from PySide6.QtCore import Qt, QSettings
 
+from app import APP_TITLE, AUTHOR, FEEDBACK_URL, REPO_URL, __version__
 from app.content import lesson_exists
 from app.screens.home import HomeScreen
 from app.screens.learn import LearnScreen
@@ -14,13 +15,16 @@ NAV = [("home", "Home"), ("learn", "Learn"),
        ("flashcards", "Flashcards"), ("graphs", "Graphs")]
 
 LAST_LESSON_KEY = "learn/last_lesson"
+GEOMETRY_KEY = "window/geometry"
+SCREEN_KEY = "window/screen"
 
 
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Calc Learning App")
+        self.setWindowTitle(APP_TITLE)
         self.resize(1100, 700)
+        self.setMinimumSize(900, 600)
         self.settings = QSettings("CalcLearningApp", "CalcLearningApp")
 
         # --- screens ---
@@ -50,6 +54,11 @@ class MainWindow(QMainWindow):
             self.nav_buttons[key] = btn
             nav_bar.addWidget(btn)
         nav_bar.addStretch()
+        about_btn = QPushButton("About")
+        about_btn.setObjectName("navTab")
+        about_btn.setFocusPolicy(Qt.NoFocus)
+        about_btn.clicked.connect(self.show_about)
+        nav_bar.addWidget(about_btn)
 
         # wrap the layout in a widget so it has a surface to paint
         nav_container = QWidget()
@@ -77,11 +86,43 @@ class MainWindow(QMainWindow):
         self.screens["graphs"].learn_requested.connect(self.open_learn_lesson)
 
         self._update_continue()
-        self.show_screen("home")
+        self._restore_state()
+
+    # --- remembered between launches: window size/position and the open screen ---
+    def _restore_state(self):
+        geometry = self.settings.value(GEOMETRY_KEY)
+        if geometry is not None:
+            self.restoreGeometry(geometry)      # Qt keeps it on a visible screen
+        screen = self.settings.value(SCREEN_KEY, "home", type=str)
+        if screen not in self.screens:
+            screen = "home"
+        saved_lesson = self.settings.value(LAST_LESSON_KEY, "", type=str)
+        if screen == "learn" and lesson_exists(saved_lesson):
+            self.screens["learn"].show_lesson(saved_lesson)   # reopen the lesson, not lesson 1
+        self.show_screen(screen)
+
+    def closeEvent(self, event):
+        self.settings.setValue(GEOMETRY_KEY, self.saveGeometry())
+        current = next(k for k, w in self.screens.items() if w is self.stack.currentWidget())
+        self.settings.setValue(SCREEN_KEY, current)
+        super().closeEvent(event)
 
     def show_screen(self, key):
         self.stack.setCurrentWidget(self.screens[key])
         self.nav_buttons[key].setChecked(True)
+
+    def show_about(self):
+        links = [f'<a href="{REPO_URL}">Source code on GitHub</a>']
+        if FEEDBACK_URL:
+            links.append(f'<a href="{FEEDBACK_URL}">Send feedback</a>')
+        QMessageBox.about(
+            self, f"About {APP_TITLE}",
+            f"<h3>{APP_TITLE}</h3>"
+            f"<p>Version {__version__}</p>"
+            f"<p>Study derivatives, integrals and trig with lessons, flashcards "
+            f"and interactive graphs.</p>"
+            f"<p>Made by {AUTHOR}.</p>"
+            f"<p>{'<br>'.join(links)}</p>")
 
     def open_learn(self, topic_id):
         self.screens["learn"].show_topic(topic_id)   # sets sidebar and page

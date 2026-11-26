@@ -1,13 +1,15 @@
 from PySide6.QtCore import Qt, Property, QPropertyAnimation, QEasingCurve, QRectF, QPointF, QSize, Signal
 from PySide6.QtGui import QPainter, QTransform, QColor, QFont, QPen, QTextOption, QPixmap
 from PySide6.QtWidgets import QWidget, QSizePolicy
+from app.styles import PALETTE
 from app.widgets.math_render import render_latex, DPI
 
 
 class FlipCard(QWidget):
     flipped = Signal(bool)  # emitted when the animation ends; True = back showing
-    FRONT_BG = QColor("#ffffff")
-    BACK_BG = QColor("#ffffff")
+    turned = Signal(bool)   # emitted as soon as a flip starts; True = heading to the back
+    FRONT_BG = QColor(PALETTE["card"])
+    BACK_BG = QColor(PALETTE["card"])
 
 
     def __init__(self, parent=None):
@@ -80,6 +82,7 @@ class FlipCard(QWidget):
         self._anim.setStartValue(self._angle)   # start from where we are, so
         self._anim.setEndValue(180.0 if self._showing_back else 0.0)  # spam-clicks reverse smoothly
         self._anim.start()
+        self.turned.emit(self._showing_back)
 
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
@@ -105,12 +108,12 @@ class FlipCard(QWidget):
         w, h = self.width() - 40, self.height() - 40
         rect = QRectF(-w / 2, -h / 2, w, h)               # centered on (0, 0)
 
-        p.setPen(QPen(QColor("#d0d5dd"), 2))
+        p.setPen(QPen(QColor(PALETTE["card_border"]), 2))
         p.setBrush(self.BACK_BG if back else self.FRONT_BG)
         p.drawRoundedRect(rect, 18, 18)
 
         inner = rect.adjusted(24, 24, -24, -24)
-        p.setPen(QColor("#1d2939"))
+        p.setPen(QColor(PALETTE["card_ink"]))
 
         if not back:
             if self._front_pix:

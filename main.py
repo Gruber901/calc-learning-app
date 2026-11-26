@@ -5,8 +5,9 @@ import sys
 from pathlib import Path
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox
-from PySide6.QtGui import QFontDatabase
+from PySide6.QtGui import QFontDatabase, QIcon
 
+from app import APP_TITLE, __version__
 from app.content import store
 from app.main_window import MainWindow
 from app.paths import app_data_dir
@@ -31,6 +32,16 @@ def setup_logging():
         sys.__excepthook__(exc_type, exc, tb)
     sys.excepthook = log_uncaught
     log.info("Log file: %s", log_path)
+
+
+def load_icon(app):
+    """Window/taskbar icon: assets/icon.ico or assets/icon.png, whichever exists."""
+    for name in ("icon.ico", "icon.png"):
+        path = ROOT / "assets" / name
+        if path.exists():
+            app.setWindowIcon(QIcon(str(path)))
+            return
+    log.info("No app icon found (add assets/icon.ico or assets/icon.png)")
 
 
 def load_fonts():
@@ -77,6 +88,10 @@ def start_prerender(app):
 def main():
     setup_logging()
     app = QApplication(sys.argv)
+    app.setApplicationName(APP_TITLE)
+    app.setApplicationVersion(__version__)
+    log.info("%s %s", APP_TITLE, __version__)
+    load_icon(app)
     load_fonts()
     app.setStyleSheet(STYLESHEET)
 
