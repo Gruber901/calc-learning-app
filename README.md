@@ -24,6 +24,28 @@ On first launch the app renders lesson math in the background and caches it in
 `%LOCALAPPDATA%\CalcLearningApp\math_cache` (`~/.cache/CalcLearningApp` on other systems).
 You can delete that folder at any time; it is rebuilt as needed.
 
+## Build the Windows app
+
+```powershell
+pip install -r requirements-dev.txt
+.\build.ps1
+```
+
+`build.ps1` checks the content, runs the tests, prerenders all lesson math (so the
+built app doesn't have to), and builds with PyInstaller. Everything lands in `dist\`:
+
+- `dist\CalcLearningApp\CalcLearningApp.exe`: the app folder (about 190 MB); run it directly to try it.
+- `CalcLearningApp-<version>-win64.zip`: that folder zipped (about 90 MB).
+- `CalcLearningApp-Setup-<version>.exe`: an installer with a Start-menu shortcut and
+  uninstaller, built only if [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed.
+  It installs for the current user, so no admin rights are needed.
+
+Bump `__version__` in `app/__init__.py` before building a new release. The installer
+upgrades an existing install in place.
+
+The installer isn't code-signed, so Windows SmartScreen shows "Windows protected your
+PC" the first time. Click **More info**, then **Run anyway**. Tell testers this up front.
+
 ## Project layout
 
 ```

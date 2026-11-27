@@ -8,12 +8,13 @@ from PySide6.QtGui import QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (QGridLayout, QHBoxLayout, QLabel, QPushButton,
                                QScrollArea, QStackedWidget, QVBoxLayout, QWidget)
 
+from app import __version__
 from app.content import lesson_exists
 from app.graph_registry import GRAPHS
-from app.paths import app_data_dir
+from app.paths import app_data_dir, resource_root
 from app.widgets.graph_card import GraphCard
 
-THUMB_DIR = Path(__file__).resolve().parents[2] / "assets" / "thumbnails"   # hand-made overrides
+THUMB_DIR = resource_root() / "assets" / "thumbnails"   # hand-made overrides
 THUMB_SIZE = (640, 420)
 THUMB_VERSION = 1        # bump to throw away every cached thumbnail
 GALLERY_MAX_W, DETAIL_MAX_W = 1000, 1200
@@ -40,7 +41,7 @@ def _thumb_cache_path(entry):
         stamp = f"{src.stat().st_mtime_ns}-{src.stat().st_size}"
     except (TypeError, OSError):
         stamp = "nosrc"
-    key = hashlib.md5(f"{entry.id}|{stamp}|{THUMB_SIZE}|{THUMB_VERSION}".encode()).hexdigest()
+    key = hashlib.md5(f"{entry.id}|{stamp}|{THUMB_SIZE}|{THUMB_VERSION}|{__version__}".encode()).hexdigest()
     d = app_data_dir() / "thumbnails"
     d.mkdir(parents=True, exist_ok=True)
     return d / f"{entry.id}-{key[:12]}.png"

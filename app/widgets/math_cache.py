@@ -7,13 +7,14 @@ import hashlib
 import os
 import re
 from io import BytesIO
+from pathlib import Path
 
 import matplotlib
 import matplotlib.patheffects as pe
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
-from app.paths import app_data_dir
+from app.paths import app_data_dir, resource_root
 from app.styles import PALETTE
 
 # Textbook-style math font, for every math image in the app (and the prerender process).
@@ -27,8 +28,14 @@ MATH_PATTERN = re.compile(r"\$(.+?)\$", re.S)   # finds $...$ pieces in lesson t
 RENDER_VERSION = 1        # bump when the drawing code changes, to ignore old images
 
 
+BUNDLED_DIR = resource_root() / "math_cache"   # prerendered at build time, shipped read-only
+
+
 def cache_dir():
-    d = app_data_dir() / "math_cache"
+    """Where new images are written. CALC_APP_CACHE_DIR overrides it (the build uses that
+    to prerender straight into the folder that ships with the app)."""
+    override = os.environ.get("CALC_APP_CACHE_DIR")
+    d = Path(override) if override else app_data_dir() / "math_cache"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -61,6 +68,9 @@ def ensure_png(tex, fontsize=18, color="black", stroke=MATH_STROKE, dpi=DPI):
     """Path to the cached PNG, rendering it first if needed."""
     path = cache_path(tex, fontsize, color, stroke, dpi)
     if not path.exists():
+        shipped = BUNDLED_DIR / path.name
+        if shipped.exists():
+            return shipped
         data = render_png_bytes(tex, fontsize, color, stroke, dpi)
         tmp = path.with_name(f"{path.stem}.{os.getpid()}.tmp")
         tmp.write_bytes(data)

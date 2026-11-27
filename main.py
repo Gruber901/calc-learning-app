@@ -2,7 +2,6 @@
 import logging
 import subprocess
 import sys
-from pathlib import Path
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox
 from PySide6.QtGui import QFontDatabase, QIcon
@@ -10,10 +9,10 @@ from PySide6.QtGui import QFontDatabase, QIcon
 from app import APP_TITLE, __version__
 from app.content import store
 from app.main_window import MainWindow
-from app.paths import app_data_dir
+from app.paths import app_data_dir, is_frozen, resource_root
 from app.styles import STYLESHEET
 
-ROOT = Path(__file__).parent
+ROOT = resource_root()          # project folder, or the bundle folder in the built app
 log = logging.getLogger("calc_app")
 
 
@@ -111,7 +110,8 @@ def main():
     window = MainWindow()
     window.show()
     QTimer.singleShot(0, lambda: warn_content_errors(window))
-    QTimer.singleShot(0, lambda: start_prerender(app))
+    if not is_frozen():          # the built app ships its lesson math already rendered
+        QTimer.singleShot(0, lambda: start_prerender(app))
     sys.exit(app.exec())
 
 

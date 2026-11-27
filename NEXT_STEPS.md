@@ -4,6 +4,8 @@ Personal dev to-do and idea list. Not part of the app. Add ideas at the top of a
 move finished items to "Done" instead of deleting them.
 
 ## Ideas / Backlog
+- [ ] New graph/visual ideas: surface of revolution, arc length, surface area
+- [ ] Graphs entry `f-fprime-F` still has no widget; the Quiz screen is a placeholder
 - [ ] Global search bar available on most, if not all, screens. Results let the user choose where to go: a lesson, a graph, or something else (for example a flashcard topic)
 - [ ] Skim the Regular, FTC and Trig Integrals lessons in the running app for layout and spacing
 - [ ] Click through the Flashcards "info" button and the Graphs "learn" button to confirm they open the right lessons

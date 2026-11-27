@@ -10,7 +10,9 @@ import logging
 from functools import lru_cache
 from pathlib import Path
 
-APP_DIR = Path(__file__).resolve().parent
+from app.paths import resource_root
+
+APP_DIR = resource_root() / "app"      # also right inside the built .exe bundle
 CONTENT_DIR = APP_DIR / "content"
 LESSONS_DIR = APP_DIR / "lessons"
 OUTLINE_PATH = LESSONS_DIR / "outline.json"

@@ -63,6 +63,13 @@ def _render(item):
 
 
 def main():
+    """python -m app.prerender [--out DIR]   (--out: render into DIR, used by build.ps1)"""
+    import os
+    import sys
+    if "--out" in sys.argv:
+        out = sys.argv[sys.argv.index("--out") + 1]
+        os.makedirs(out, exist_ok=True)
+        os.environ["CALC_APP_CACHE_DIR"] = os.path.abspath(out)   # worker processes inherit it
     todo = [s for s in collect_snippets() if not cache_path(*s).exists()]
     if todo:
         with ProcessPoolExecutor(max_workers=2) as pool:
