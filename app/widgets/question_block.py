@@ -18,7 +18,9 @@ class QuestionBlock(QFrame):
         self._explanation = data.get("feedback", "")
         self._misses = 0
 
+        self.setObjectName("lessonCard")             # light card, styled in app/styles.py
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(14, 14, 14, 14)
         layout.addWidget(RichLabel(f"{number}. {data['prompt']}"))
 
         self.group = QButtonGroup(self)

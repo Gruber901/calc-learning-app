@@ -32,4 +32,6 @@ The content JSON is hand-edited and is the source of truth. There's no linter. T
 **Graphs:** `app/graph_registry.py` holds `GRAPHS` (`GraphEntry(id, title, hint, factory, lesson_id)`), which the Graphs gallery is built from. To add a graph, write a widget in `app/widgets/` (usually a matplotlib canvas inside a QWidget) and register it there. An entry with no `factory` is hidden from the gallery. `lesson_id` must match a `lesson` value in `outline.json`. Thumbnails are a hand-made PNG override if one exists, else the widget's `.canvas` grabbed off-screen; they're cached in `%LOCALAPPDATA%\CalcLearningApp\thumbnails`, keyed by the widget's source file, so editing a graph refreshes its thumbnail.
 
 ## Dev notes
-`NEXT_STEPS.md` is the user's personal dev to-do/idea list (not part of the app), including open TODOs. Read it when asked about next steps or when resuming work.
+`NEXT_STEPS.md` is the user's personal dev to-do/idea list (not part of the app), including open TODOs. Read it when asked about next steps or when resuming work. Detailed implementation plans for its open items are in `docs/plans/` (B search, C difficulty + quiz, D lessons, E graphs; build in that order).
+
+`tests/test_links.py` keeps `ALLOWED_ORPHAN_SOURCES` and `PENDING_LESSONS` for content that isn't written yet; it fails as a reminder once a pending lesson exists, so remove the entry then.

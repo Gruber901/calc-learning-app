@@ -9,8 +9,14 @@ from app.widgets.math_label import MathLabel, RichLabel
 from app.widgets.question_block import QuestionBlock
 from app.widgets.example_block import ExampleBlock
 from app.widgets.grip_splitter import GripSplitter
+from app.widgets.layout import centered
 from app.styles import PALETTE
 
+
+BLOCK_GAP = 28            # space between lesson blocks (px)
+HEADING_GAP = 20          # extra space above each heading
+PAGE_MAX_WIDTH = 820      # lesson column width cap, centered on wide windows
+PAGE_MARGINS = (48, 32, 48, 48)   # minimum padding around the column: left, top, right, bottom
 
 LINK_COLOR = PALETTE["paper_link"]      # dark blue, readable on the off-white page
 
@@ -97,8 +103,10 @@ class LearnScreen(QWidget):
             if kind == "text":
                 col.addWidget(RichLabel(b["text"]))
             elif kind == "heading":
+                col.addSpacing(HEADING_GAP)          # spacing, not a QSS margin: Qt mis-sizes wrapped labels with margins
                 h = RichLabel(b["text"], fontsize=22)
                 h.setObjectName("lessonHeading")
+                h.setIndent(0)                       # a bordered QLabel indents its text by default
                 col.addWidget(h)
             elif kind == "summary":
                 col.addWidget(self._summary_block(b, anchors))
@@ -157,11 +165,14 @@ class LearnScreen(QWidget):
         self.scroll.setWidget(page)
 
     def _new_page(self, title_text):
-        page = QWidget()
+        """A light page holding a centered column; returns (page, column layout)."""
+        column = QWidget()
+        col = QVBoxLayout(column)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(BLOCK_GAP)
+        page = centered(column, PAGE_MAX_WIDTH, PAGE_MARGINS)
         page.setObjectName("lessonPage")             # styled light in app/styles.py
         page.setAttribute(Qt.WA_StyledBackground, True)
-        col = QVBoxLayout(page)
-        col.setSpacing(16)
         title = QLabel(title_text)
         title.setObjectName("lessonTitle")
         col.addWidget(title)

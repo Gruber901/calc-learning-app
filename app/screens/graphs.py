@@ -13,24 +13,13 @@ from app.content import lesson_exists
 from app.graph_registry import GRAPHS
 from app.paths import app_data_dir, resource_root
 from app.widgets.graph_card import GraphCard
+from app.widgets.layout import centered
 
 THUMB_DIR = resource_root() / "assets" / "thumbnails"   # hand-made overrides
 THUMB_SIZE = (640, 420)
 THUMB_VERSION = 1        # bump to throw away every cached thumbnail
 GALLERY_MAX_W, DETAIL_MAX_W = 1000, 1200
 log = logging.getLogger(__name__)
-
-
-def centered(inner, max_width):
-    """Wrap `inner` so it stretches up to max_width, then gets side padding.""" 
-    inner.setMaximumWidth(max_width)
-    outer = QWidget()
-    row = QHBoxLayout(outer)
-    row.setContentsMargins(0, 0, 0, 0)
-    row.addStretch(1)
-    row.addWidget(inner, 1000)
-    row.addStretch(1)
-    return outer
 
 
 def _thumb_cache_path(entry):

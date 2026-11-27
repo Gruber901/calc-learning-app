@@ -7,7 +7,9 @@ class ExampleBlock(QFrame):
     def __init__(self, data, number=1, parent=None):
         super().__init__(parent)
 
+        self.setObjectName("lessonCard")             # light card, styled in app/styles.py
         self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(14, 14, 14, 14)
         self._solution_text = data["solution"]
 
         self._layout.addWidget(RichLabel(f"Example {number}: {data['problem']}"))

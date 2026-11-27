@@ -29,6 +29,7 @@ class LessonSidebar(QWidget):
         self.search_box.setClearButtonEnabled(True)
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
+        self.tree.setIndentation(14)                   # Qt's default 20 cut off long titles
         self.tree.setTextElideMode(Qt.ElideRight)
         self.tree.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 

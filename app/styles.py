@@ -135,7 +135,8 @@ QScrollArea#lessonScroll { background-color: $paper; border: none; }
 #lessonPage QLabel#topicName, #lessonPage QLabel#summaryTitle { font-size: 18px; font-weight: bold; }
 #lessonPage QWidget#choiceRow[selected="true"] { background-color: $paper_choice; border-radius: 6px; }
 #lessonPage QWidget#choiceRow[answer="true"] { background-color: $right_bg; border: 1px solid $right_border; border-radius: 6px; }
-#lessonPage QLabel#lessonHeading { font-size: 20px; font-weight: bold; margin-top: 14px; padding-bottom: 4px; border-bottom: 2px solid $paper_rule; }
+#lessonPage QLabel#lessonHeading { font-size: 20px; font-weight: bold; padding-bottom: 4px; border-bottom: 2px solid $paper_rule; }
+#lessonPage QFrame#lessonCard { background-color: $paper_box; border: 1px solid $paper_rule; border-radius: 8px; }
 #lessonPage QFrame#lessonSummary { background-color: $paper_box; border: 1px solid $paper_rule; border-radius: 8px; }
 #lessonPage QPushButton { background-color: $accent; color: white; }
 #lessonPage QPushButton:disabled { background-color: $paper_rule; color: white; }

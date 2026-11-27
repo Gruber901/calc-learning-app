@@ -3,22 +3,21 @@
 Personal dev to-do and idea list. Not part of the app. Add ideas at the top of a section;
 move finished items to "Done" instead of deleting them.
 
+Detailed plans for the open items are in `docs/plans/`, built in this order:
+B search, C difficulty + quiz, D lessons, E graphs.
+
 ## Ideas / Backlog
-- [ ] New graph/visual ideas: surface of revolution, arc length, surface area
-- [ ] Graphs entry `f-fprime-F` still has no widget; the Quiz screen is a placeholder
-- [ ] Global search bar available on most, if not all, screens. Results let the user choose where to go: a lesson, a graph, or something else (for example a flashcard topic)
-- [ ] Skim the Regular, FTC and Trig Integrals lessons in the running app for layout and spacing
-- [ ] Click through the Flashcards "info" button and the Graphs "learn" button to confirm they open the right lessons
-- [ ] Write the remaining integral lessons, one at a time with review in between: approximation, improper-integrals (by-parts, trig-sub and partial-fractions are written; new cards go in `app/content/integrals/techniques.json`)
-- [ ] Write the missing lesson files that graphs point to: trig-unit-circle, trig-identities
-- [ ] Home screen: let the user choose a difficulty level (for example, Calc 1 vs Calc 2)
+- [ ] New graphs: f vs f′ vs F (fills the `f-fprime-F` placeholder), arc length, surface area (`docs/plans/E-graphs.md`). A separate "surface of revolution" graph was dropped: it overlaps Surface area and Volume.
+- [ ] Quiz screen: mixed review quiz with weak-topic tracking (`docs/plans/C-difficulty-quiz.md`)
+- [ ] Global search bar in the nav bar on every screen; one ranked list of lessons, sections, topics and graphs; replaces the Learn sidebar's search box (`docs/plans/B-search.md`)
+- [ ] Write the remaining lessons, one at a time with review in between (`docs/plans/D-lessons.md`): trig-foundations (rewrite), trig-unit-circle, trig-identities, approximation, improper-integrals, then a new Applications unit (volumes, arc length, surface area)
+- [ ] Difficulty level: Calc 1 / Calc 2 / Both, first-run prompt plus a Home toggle; filters flashcards and quiz, dims out-of-level units in Learn (`docs/plans/C-difficulty-quiz.md`)
 
 ## Bugs / Polish
-- [ ] Learn sidebar (lessons list): reduce the indent per level by a few pixels so more of each lesson title is visible
-- [ ] Learn lesson padding: add more white space on the left and right edges of the lesson content
-- [ ] Learn screen: spacing and formatting polish
 
 ## Done
+- [x] Learn polish: 28px between blocks plus extra space above headings, lesson column capped at 820px and centered with side padding, examples and questions in light cards, headings aligned with the text, sidebar indent 20 → 14px. Skimmed Regular Functions, FTC and Trig Integrals at two window sizes.
+- [x] Flashcards "Info" and Graphs "Learn more" links checked by `tests/test_links.py` (9 trig-identity cards wait for the trig-identities lesson)
 - [x] Deleted `add_latex.py` (the JSON is the source of truth; old script is in git history)
 - [x] Partial Fractions lesson (`partial-fractions`): distinct and repeated linear factors, long division first, definite integrals; 3 new cards in `techniques.json`
 - [x] Trig Substitution lesson (`trig-sub`): trig powers, the three substitutions, completing the square, definite integrals; also teaches the inverse-trig forms (arcsin, arctan, arcsec), with 3 new cards in `techniques.json`
