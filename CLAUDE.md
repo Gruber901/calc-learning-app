@@ -29,9 +29,11 @@ The content JSON is hand-edited and is the source of truth. There's no linter. T
 
 **Math image cache:** `app/widgets/math_cache.py` (no Qt) renders lesson math to PNGs in `%LOCALAPPDATA%\CalcLearningApp\math_cache`. The key includes the DPI, stroke, matplotlib version and a `RENDER_VERSION`, so bump `RENDER_VERSION` if the drawing code changes; the folder is safe to delete. On launch `main.py` starts `python -m app.prerender` in the background to fill it; uncached snippets render on the spot as a fallback.
 
+**Search:** `app/search.py` (no Qt code) builds one index from `store()` and `GRAPHS`: written lessons, lesson `heading` blocks (target `(lesson_id, heading index)`), topics and gallery graphs. `search(query)` ranks title prefix > start of a word > title substring > subtitle, ignoring case and accents. `app/widgets/search_bar.py` is the nav-bar box (Ctrl+K) and `MainWindow.open_hit` routes a result; section results use `LearnScreen.show_lesson(lesson_id, heading=i)`. The index is cached per run.
+
 **Graphs:** `app/graph_registry.py` holds `GRAPHS` (`GraphEntry(id, title, hint, factory, lesson_id)`), which the Graphs gallery is built from. To add a graph, write a widget in `app/widgets/` (usually a matplotlib canvas inside a QWidget) and register it there. An entry with no `factory` is hidden from the gallery. `lesson_id` must match a `lesson` value in `outline.json`. Thumbnails are a hand-made PNG override if one exists, else the widget's `.canvas` grabbed off-screen; they're cached in `%LOCALAPPDATA%\CalcLearningApp\thumbnails`, keyed by the widget's source file, so editing a graph refreshes its thumbnail.
 
 ## Dev notes
-`NEXT_STEPS.md` is the user's personal dev to-do/idea list (not part of the app), including open TODOs. Read it when asked about next steps or when resuming work. Detailed implementation plans for its open items are in `docs/plans/` (B search, C difficulty + quiz, D lessons, E graphs; build in that order).
+`NEXT_STEPS.md` is the user's personal dev to-do/idea list (not part of the app), including open TODOs. Read it when asked about next steps or when resuming work. Detailed implementation plans for its open items are in `docs/plans/` (C difficulty + quiz, D lessons, E graphs; build in that order; B search is done).
 
 `tests/test_links.py` keeps `ALLOWED_ORPHAN_SOURCES` and `PENDING_LESSONS` for content that isn't written yet; it fails as a reminder once a pending lesson exists, so remove the entry then.

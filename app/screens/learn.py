@@ -54,16 +54,16 @@ class LearnScreen(QWidget):
         layout.addWidget(self.splitter)
 
         self.sidebar.lesson_selected.connect(self._render_lesson)
-        self._pending = None            # (lesson_id, topic_id) to draw when the screen is shown
+        self._pending = None            # (lesson_id, topic_id, heading) to draw when the screen is shown
         self.current_lesson = None      # the lesson on the page right now
         self.show_lesson(self.sidebar.first_lesson_id(), expand=False)
 
     def showEvent(self, event):
         super().showEvent(event)
         if self._pending:                # drawn on first view, not at app startup
-            lesson_id, topic_id = self._pending
+            lesson_id, topic_id, heading = self._pending
             self._pending = None
-            self._render_lesson(lesson_id, topic_id)
+            self._render_lesson(lesson_id, topic_id, heading)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -85,18 +85,20 @@ class LearnScreen(QWidget):
     def lesson_title(self, lesson_id):
         return self._titles.get(lesson_id, lesson_id)
 
-    def show_lesson(self, lesson_id, topic_id=None, expand=True):
+    def show_lesson(self, lesson_id, topic_id=None, expand=True, heading=None):
+        """Draw a lesson, scrolled to a topic id or to its `heading`-th heading (0-based)."""
         self.sidebar.select_lesson(lesson_id, expand)    # moves highlight silently
         if self.isVisible():
             self._pending = None
-            self._render_lesson(lesson_id, topic_id)
+            self._render_lesson(lesson_id, topic_id, heading)
         else:
-            self._pending = (lesson_id, topic_id)        # drawn by showEvent
+            self._pending = (lesson_id, topic_id, heading)   # drawn by showEvent
 
     # --- rendering ---
-    def _render_lesson(self, lesson_id, topic_id=None):
+    def _render_lesson(self, lesson_id, topic_id=None, heading=None):
         page, col = self._new_page(self._titles.get(lesson_id, ""))
         anchors, counts = {}, {"question": 0, "example": 0}
+        headings = []                                # heading widgets, for search jumps
 
         for b in load_lesson(lesson_id)["blocks"]:
             kind = b["type"]
@@ -107,6 +109,7 @@ class LearnScreen(QWidget):
                 h = RichLabel(b["text"], fontsize=22)
                 h.setObjectName("lessonHeading")
                 h.setIndent(0)                       # a bordered QLabel indents its text by default
+                headings.append(h)
                 col.addWidget(h)
             elif kind == "summary":
                 col.addWidget(self._summary_block(b, anchors))
@@ -123,11 +126,32 @@ class LearnScreen(QWidget):
 
         col.addStretch()
         self.scroll.setWidget(page)                  # scroll area deletes the old page
-        if topic_id in anchors:
+        if heading is not None and 0 <= heading < len(headings):
+            h = headings[heading]
+            self._scroll_soon(h)
+        elif topic_id in anchors:
             target = anchors[topic_id]
-            QTimer.singleShot(50, lambda: self.scroll.ensureWidgetVisible(target, 0, 20))
+            self._scroll_soon(target)
         self.current_lesson = lesson_id
         self.lesson_shown.emit(lesson_id)
+
+    def _scroll_soon(self, widget):
+        """Scroll to `widget` once the new page is laid out, and again after math images settle."""
+        for delay in (50, 300):
+            QTimer.singleShot(delay, lambda w=widget: self._scroll_if_alive(w))
+
+    def _scroll_if_alive(self, widget):
+        try:
+            self._scroll_to_top(widget)
+        except RuntimeError:            # the page was replaced before the timer fired
+            pass
+
+    def _scroll_to_top(self, widget):
+        """Scroll so `widget` sits near the top of the page (not just barely in view)."""
+        if self.scroll.widget() is None or not widget.isVisible():
+            return
+        y = widget.mapTo(self.scroll.widget(), widget.rect().topLeft()).y()
+        self.scroll.verticalScrollBar().setValue(max(0, y - 20))
 
     def _summary_block(self, block, anchors):
         """Recap box: one row per topic id (name link + formula). Rows are built lazily on
@@ -151,7 +175,7 @@ class LearnScreen(QWidget):
 
     def _jump_to(self, topic_id, anchors):
         if topic_id in anchors:
-            self.scroll.ensureWidgetVisible(anchors[topic_id], 0, 20)
+            self._scroll_to_top(anchors[topic_id])
         else:
             self.show_topic(topic_id)
 

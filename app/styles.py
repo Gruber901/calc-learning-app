@@ -103,6 +103,14 @@ QPushButton#navTab { background-color: transparent; color: $text_nav; }
 QPushButton#navTab:hover { background-color: $nav_hover; color: white; }
 QPushButton#navTab:checked { background-color: $accent; color: white; border: none; }
 
+/* Global search box in the nav bar (its popup is styled in app/widgets/search_bar.py) */
+QLineEdit#searchBox {
+    background-color: $surface; color: $text;
+    border: 1px solid $splitter_line; border-radius: 6px;
+    padding: 5px 8px; font-size: 16px;
+}
+QLineEdit#searchBox:focus { border-color: $focus; }
+
 /* Home screen */
 QLabel#HomeTitle { font-size: 36px; font-weight: bold; }
 QLabel#HomeIntro { color: $text_muted; }
@@ -133,6 +141,10 @@ QScrollArea#lessonScroll { background-color: $paper; border: none; }
 #lessonPage QLabel, #lessonPage QRadioButton { color: $paper_text; background-color: transparent; }
 #lessonPage QLabel#lessonTitle { font-size: 24px; font-weight: bold; }
 #lessonPage QLabel#topicName, #lessonPage QLabel#summaryTitle { font-size: 18px; font-weight: bold; }
+#lessonPage QRadioButton::indicator { width: 16px; height: 16px; border-radius: 9px; border: 2px solid $card_ink; background: $card; }
+#lessonPage QRadioButton::indicator:checked { background: $accent; border: 2px solid $card_ink; }
+#lessonPage QRadioButton::indicator:disabled { border-color: $paper_rule; }
+#lessonPage QRadioButton::indicator:checked:disabled { background: $paper_rule; }
 #lessonPage QWidget#choiceRow[selected="true"] { background-color: $paper_choice; border-radius: 6px; }
 #lessonPage QWidget#choiceRow[answer="true"] { background-color: $right_bg; border: 1px solid $right_border; border-radius: 6px; }
 #lessonPage QLabel#lessonHeading { font-size: 20px; font-weight: bold; padding-bottom: 4px; border-bottom: 2px solid $paper_rule; }

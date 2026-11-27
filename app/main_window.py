@@ -2,8 +2,10 @@
 from PySide6.QtWidgets import (QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
                                QPushButton, QStackedWidget, QButtonGroup)
 from PySide6.QtCore import Qt, QSettings
+from PySide6.QtGui import QKeySequence, QShortcut
 
 from app import APP_TITLE
+from app.widgets.search_bar import SearchBar
 from app.feedback import FeedbackSender
 from app.widgets.about_dialog import AboutFeedbackDialog
 from app.content import lesson_exists
@@ -56,6 +58,10 @@ class MainWindow(QMainWindow):
             self.nav_buttons[key] = btn
             nav_bar.addWidget(btn)
         nav_bar.addStretch()
+        self.search_bar = SearchBar()
+        self.search_bar.hit_chosen.connect(self.open_hit)
+        nav_bar.addWidget(self.search_bar)
+        QShortcut(QKeySequence("Ctrl+K"), self, activated=self.search_bar.focus_search)
         about_btn = QPushButton("About / Feedback")
         about_btn.setObjectName("navTab")
         about_btn.setFocusPolicy(Qt.NoFocus)
@@ -139,6 +145,20 @@ class MainWindow(QMainWindow):
     def open_learn_lesson(self, lesson_id):         # used by Home and Graphs (lesson ids)
         self.screens["learn"].show_lesson(lesson_id)
         self.show_screen("learn")
+
+    def open_hit(self, hit):
+        """Go to a search result (an app.search.SearchHit)."""
+        if hit.kind == "lesson":
+            self.open_learn_lesson(hit.target)
+        elif hit.kind == "section":
+            lesson_id, heading = hit.target
+            self.screens["learn"].show_lesson(lesson_id, heading=heading)
+            self.show_screen("learn")
+        elif hit.kind == "topic":
+            self.open_learn(hit.target)
+        elif hit.kind == "graph":
+            self.show_screen("graphs")               # builds the gallery on first view
+            self.screens["graphs"].open_graph(hit.target)
 
     # --- "Continue where you left off" ---
     def _remember_lesson(self, lesson_id):

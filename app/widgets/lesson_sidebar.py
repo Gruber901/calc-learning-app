@@ -1,11 +1,11 @@
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QWidget, QVBoxLayout, QLineEdit,
-                               QTreeWidget, QTreeWidgetItem)
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QTreeWidget, QTreeWidgetItem
 
-from app.content import load_all, load_outline, load_lesson, iter_leaves, lesson_exists
+from app.content import load_outline, iter_leaves, lesson_exists
 
 
 class LessonSidebar(QWidget):
+    """The Learn outline tree. Searching lives in the nav bar (app/widgets/search_bar.py)."""
     lesson_selected = Signal(str)                  # emits a lesson id
 
     def __init__(self, parent=None):
@@ -14,19 +14,6 @@ class LessonSidebar(QWidget):
         self._outline = load_outline()
         self._current_id = None
 
-        # per-lesson search text: lesson title + names of the Topics inside it
-        names = {t["id"]: t["name"] for t in load_all()}
-        self._search_text = {}
-        for leaf in iter_leaves(self._outline):
-            parts = [leaf["title"]]
-            for b in load_lesson(leaf["lesson"])["blocks"]:
-                if b["type"] == "topic":
-                    parts.append(names.get(b["id"], ""))
-            self._search_text[leaf["lesson"]] = " ".join(parts).lower()
-
-        self.search_box = QLineEdit()
-        self.search_box.setPlaceholderText("Search lessons...")
-        self.search_box.setClearButtonEnabled(True)
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
         self.tree.setIndentation(14)                   # Qt's default 20 cut off long titles
@@ -34,32 +21,21 @@ class LessonSidebar(QWidget):
         self.tree.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 
         layout = QVBoxLayout(self)
-        layout.addWidget(self.search_box)
         layout.addWidget(self.tree)
 
-        self.search_box.textChanged.connect(self._rebuild)
         self.tree.currentItemChanged.connect(self._on_item_changed)
         self.tree.itemClicked.connect(self._toggle_group)
         self._rebuild()
 
     # --- building the tree ---
-    def _matches(self, node, q):
-        if not q:
-            return True
-        if "children" in node:
-            return any(self._matches(c, q) for c in node["children"])
-        return q in self._search_text[node["lesson"]]
-
-    def _add_nodes(self, parent, nodes, q):
+    def _add_nodes(self, parent, nodes):
         current = None
         for n in nodes:
-            if not self._matches(n, q):
-                continue
             item = QTreeWidgetItem(parent, [n["title"]])
             item.setToolTip(0, n["title"])
             if "children" in n:
                 item.setFlags(Qt.ItemIsEnabled)            # group: not selectable
-                found = self._add_nodes(item, n["children"], q)
+                found = self._add_nodes(item, n["children"])
                 current = current or found
             elif not lesson_exists(n["lesson"]):           # planned but not written yet
                 item.setText(0, f"{n['title']} (soon)")
@@ -71,14 +47,11 @@ class LessonSidebar(QWidget):
                     current = item
         return current
 
-    def _rebuild(self, query="", expand_current=True):
-        q = query.strip().lower()
+    def _rebuild(self, expand_current=True):
         self.tree.blockSignals(True)
         self.tree.clear()
-        current = self._add_nodes(self.tree, self._outline, q)
-        if q:
-            self.tree.expandAll()
-        if current is not None and (expand_current or q):
+        current = self._add_nodes(self.tree, self._outline)
+        if current is not None and expand_current:
             self.tree.setCurrentItem(current)
             p = current.parent()
             while p is not None:                           # open every ancestor
@@ -103,10 +76,7 @@ class LessonSidebar(QWidget):
     # --- called by LearnScreen ---
     def select_lesson(self, lesson_id, expand=True):
         self._current_id = lesson_id
-        self.search_box.blockSignals(True)
-        self.search_box.clear()
-        self.search_box.blockSignals(False)
-        self._rebuild("", expand)
+        self._rebuild(expand)
 
     def first_lesson_id(self):
         """The first lesson in the outline that has been written."""
