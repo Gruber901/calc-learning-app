@@ -1,0 +1,169 @@
+"""Difficulty level (app/level.py) and the screens that follow it, plus the Quiz screen
+driven offscreen from setup to results."""
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication
+
+from app import level, quiz
+from app.content import store
+from app.search import search
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    return QApplication.instance() or QApplication([])
+
+
+def _offscreen(widget):
+    widget.setAttribute(Qt.WA_DontShowOnScreen, True)
+    widget.resize(1100, 800)
+    widget.show()
+    return widget
+
+
+# --- the setting ---
+def test_level_defaults_to_both_and_saves(qapp):
+    assert not level.is_set() and level.current() == "both"
+    assert level.includes("calc1") and level.includes("calc2")
+    seen = []
+    level.notifier().changed.connect(seen.append)
+    try:
+        level.set("calc2")
+        level.set("calc2")                         # no change, no second signal
+    finally:
+        level.notifier().changed.disconnect(seen.append)
+    assert level.is_set() and level.current() == "calc2" and seen == ["calc2"]
+    assert level.includes("calc2") and not level.includes("calc1")
+    with pytest.raises(ValueError):
+        level.set("calc3")
+
+
+def test_first_run_dialog_sets_the_level(qapp):
+    from app.widgets.level_dialog import LevelDialog
+    dialog = LevelDialog()
+    dialog.buttons["calc1"].click()
+    assert dialog.chosen == "calc1" and level.current() == "calc1"
+
+
+def test_main_window_never_prompts_by_itself(qapp, monkeypatch):
+    from app.main_window import MainWindow, NAV
+    from app.widgets import level_dialog
+    monkeypatch.setattr(level_dialog.LevelDialog, "exec",
+                        lambda self: pytest.fail("the level prompt opened"))
+    window = _offscreen(MainWindow())
+    assert ("quiz", "Quiz") in NAV and "quiz" in window.screens
+    level.set("calc1")
+    window.ask_level_if_unset()                    # set already, so no prompt
+    window.close()
+
+
+# --- screens follow the level ---
+def test_flashcards_filter_by_level(qapp):
+    from app.screens.flashcards import FlashcardsScreen
+    cards = FlashcardsScreen()
+    everything = len(cards._topics)
+    level.set("calc2")
+    assert cards._topics and all(t["level"] == "calc2" for t in cards._topics)
+    assert not cards.deck_buttons["derivatives"].isEnabled()
+    level.set("calc1")
+    assert all(t["level"] == "calc1" for t in cards._topics)
+    assert cards.deck_buttons["derivatives"].isEnabled()
+    level.set("both")
+    assert len(cards._topics) == everything
+
+
+def _top_items(sidebar):
+    tree = sidebar.tree
+    return [tree.topLevelItem(i) for i in range(tree.topLevelItemCount())]
+
+
+def test_sidebar_dims_and_sorts_out_of_level_units(qapp):
+    from app.widgets.lesson_sidebar import LessonSidebar
+    sidebar = LessonSidebar()
+    level.set("calc1")
+    integrals = next(i for i in _top_items(sidebar) if i.text(0) == "Integrals")
+    kids = [integrals.child(i) for i in range(integrals.childCount())]
+    assert (kids[-1].text(0), kids[-1].text(1)) == ("Integration Techniques", "Calc 2")
+    assert kids[-1].data(0, Qt.UserRole + 1) is True and not kids[-1].isExpanded()
+    assert kids[-1].child(0).flags() & Qt.ItemIsSelectable          # still clickable
+    assert kids[-1].child(0).text(1) == ""                           # tagged once, on the unit
+
+    level.set("calc2")
+    tops = [(i.text(0), i.text(1)) for i in _top_items(sidebar)]
+    assert tops == [("Integrals", ""), ("Derivatives", "Calc 1"), ("Trig", "Calc 1")]
+    integrals = _top_items(sidebar)[0]
+    assert (integrals.child(0).text(0), integrals.child(0).text(1)) == ("Integration Techniques", "")
+    assert integrals.child(1).text(1) == "Calc 1"
+    assert sidebar.first_lesson_id() == "by-parts"
+
+
+def test_search_still_finds_out_of_level_content(qapp):
+    level.set("calc1")
+    hit = search("trig sub")[0]
+    assert hit.target == "trig-sub" and hit.level == "calc2" and not level.includes(hit.level)
+
+
+# --- the quiz screen, offscreen ---
+@pytest.fixture
+def quiz_screen(qapp):
+    from app.screens.quiz import QuizScreen
+    screen = _offscreen(QuizScreen())
+    yield screen
+    screen.close()
+
+
+def test_quiz_setup_checks_in_level_units(qapp, quiz_screen):
+    level.set("calc1")
+    checks = quiz_screen.unit_checks
+    assert checks["Derivatives"].isChecked() and not checks["Techniques"].isChecked()
+    assert checks["Techniques"].text() == "Techniques (Calc 2)"
+    assert not quiz_screen.weak_check.isEnabled()
+    checks["Techniques"].setChecked(True)          # ticking it includes it anyway
+    assert quiz_screen._quiz_level(quiz_screen.chosen_units()) == "both"
+
+
+def test_full_quiz_setup_answer_results(qapp, quiz_screen):
+    level.set("calc1")
+    quiz_screen.length_buttons[5].setChecked(True)
+    quiz_screen.start_btn.click()
+    assert quiz_screen.stack.currentWidget() is quiz_screen.question_page
+    qs = quiz_screen.questions
+    assert len(qs) == 5 and all(q.level == "calc1" for q in qs)
+
+    wrong = {}
+    for i, q in enumerate(qs):
+        assert quiz_screen.progress.text() == f"{i + 1} / 5"
+        pick = q.answer if i % 2 == 0 else (q.answer + 1) % len(q.choices)
+        if i % 2:
+            wrong[q.id] = pick
+        quiz_screen.choice_group.button(pick).click()
+        assert quiz_screen.next_btn.text() == ("Finish" if i == 4 else "Next")
+        quiz_screen.next_btn.click()
+
+    assert quiz_screen.stack.currentWidget() is quiz_screen.results_page
+    missed = quiz_screen.missed()
+    assert {q.id for q, _a in missed} == set(wrong)
+    assert all(a == wrong[q.id] for q, a in missed)
+    assert len(quiz_screen.miss_cards) == len(wrong)
+
+    history = quiz.load_history()
+    assert len(history) == 1 and history[0]["level"] == "calc1"
+    assert sum(r["correct"] for r in history[0]["results"]) == 3
+
+    opened = []
+    quiz_screen.lesson_requested.connect(opened.append)
+    from PySide6.QtWidgets import QPushButton
+    links = [b for c in quiz_screen.miss_cards for b in c.findChildren(QPushButton)]
+    links[0].click()
+    assert opened and store().lesson_exists(opened[0])
+
+    quiz_screen.retake_btn.click()
+    assert {q.id for q in quiz_screen.questions} == set(wrong)
+
+
+def test_back_keeps_answers(qapp, quiz_screen):
+    quiz_screen.start_btn.click()
+    quiz_screen.choose(1)
+    quiz_screen.next_btn.click()
+    quiz_screen.back_btn.click()
+    assert quiz_screen.index == 0 and quiz_screen.choice_group.checkedId() == 1

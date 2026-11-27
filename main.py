@@ -109,6 +109,7 @@ def main():
 
     window = MainWindow()
     window.show()
+    QTimer.singleShot(0, window.ask_level_if_unset)       # first run: Calc 1 / Calc 2 / Both
     QTimer.singleShot(0, lambda: warn_content_errors(window))
     if not is_frozen():          # the built app ships its lesson math already rendered
         QTimer.singleShot(0, lambda: start_prerender(app))

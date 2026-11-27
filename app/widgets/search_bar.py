@@ -9,6 +9,7 @@ from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import (QLineEdit, QListWidget, QListWidgetItem, QFrame,
                                QVBoxLayout, QStyledItemDelegate, QStyle)
 
+from app import level
 from app.search import search, KIND_LABELS
 from app.styles import PALETTE
 
@@ -46,6 +47,8 @@ class _HitDelegate(QStyledItemDelegate):
         kind_font.setPixelSize(13)
         painter.setFont(kind_font)
         kind = KIND_LABELS.get(hit.kind, hit.kind)
+        if not level.includes(hit.level):            # still searchable, but labeled
+            kind = f"{level.label(hit.level)} · {kind}"
         kind_w = painter.fontMetrics().horizontalAdvance(kind) + 4
         painter.setPen(QColor(PALETTE["text"] if selected else PALETTE["text_muted"]))
         painter.drawText(QRect(r.right() - kind_w, r.top(), kind_w, r.height()),

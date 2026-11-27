@@ -1,13 +1,16 @@
 # app/screens/home.py
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton,
+from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton,
                                QVBoxLayout, QWidget)
+
+from app import level
 
 # (screen key, title, description) for each section card
 SECTIONS = [
     ("learn", "Learn", "Short lessons with worked examples and practice questions."),
     ("flashcards", "Flashcards", "Flip through derivative, integral and trig rules and grade yourself."),
     ("graphs", "Graphs", "Interactive visuals: tangent lines, the unit circle, area, Riemann sums."),
+    ("quiz", "Quiz", "A mixed review quiz. Your results show which topics need work."),
 ]
 
 
@@ -42,6 +45,7 @@ class _SectionCard(QFrame):
 class HomeScreen(QWidget):
     screen_requested = Signal(str)       # a screen key, e.g. "flashcards"
     lesson_requested = Signal(str)       # a lesson id, for the Continue button
+    weak_quiz_requested = Signal()       # "Quiz these" on the weak-topics card
 
     def __init__(self):
         super().__init__()
@@ -51,6 +55,48 @@ class HomeScreen(QWidget):
         title.setObjectName("HomeTitle")
         intro = QLabel("Study derivatives, integrals and trig.")
         intro.setObjectName("HomeIntro")
+
+        # level toggle: Calc 1 / Calc 2 / Both (app/level.py)
+        level_row = QHBoxLayout()
+        level_row.setSpacing(8)
+        level_label = QLabel("Level:")
+        level_label.setObjectName("levelLabel")
+        level_row.addWidget(level_label)
+        self.level_group = QButtonGroup(self)
+        self.level_buttons = {}
+        for key in level.CHOICES:
+            b = QPushButton(level.label(key))
+            b.setObjectName("levelBtn")
+            b.setCheckable(True)
+            b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda _=False, k=key: level.set(k))
+            self.level_group.addButton(b)
+            self.level_buttons[key] = b
+            level_row.addWidget(b)
+        level_row.addStretch(1)
+        self._show_level(level.current())
+        level.notifier().changed.connect(self._show_level)
+
+        # weak topics from quiz history; hidden until there is history
+        self.weak_card = QFrame()
+        self.weak_card.setObjectName("weakCard")
+        weak_row = QHBoxLayout(self.weak_card)
+        weak_row.setContentsMargins(22, 14, 22, 14)
+        weak_text = QVBoxLayout()
+        self.weak_title = QLabel()
+        self.weak_title.setObjectName("weakTitle")
+        self.weak_title.setWordWrap(True)
+        self.weak_note = QLabel()
+        self.weak_note.setObjectName("HomeCardText")
+        self.weak_note.setWordWrap(True)
+        weak_text.addWidget(self.weak_title)
+        weak_text.addWidget(self.weak_note)
+        weak_row.addLayout(weak_text, 1)
+        self.weak_btn = QPushButton("Quiz these")
+        self.weak_btn.setCursor(Qt.PointingHandCursor)
+        self.weak_btn.clicked.connect(self.weak_quiz_requested)
+        weak_row.addWidget(self.weak_btn)
+        self.weak_card.hide()
 
         self.continue_btn = QPushButton()
         self.continue_btn.setObjectName("continueBtn")
@@ -71,9 +117,13 @@ class HomeScreen(QWidget):
         col.setSpacing(12)
         col.addWidget(title)
         col.addWidget(intro)
-        col.addSpacing(24)
+        col.addSpacing(8)
+        col.addLayout(level_row)
+        col.addSpacing(16)
         col.addWidget(self.continue_btn, 0, Qt.AlignLeft)
-        col.addSpacing(24)
+        col.addSpacing(12)
+        col.addWidget(self.weak_card)
+        col.addSpacing(12)
         col.addLayout(cards)
         col.addStretch(1)
 
@@ -88,6 +138,24 @@ class HomeScreen(QWidget):
         verb = "Continue" if started else "Start learning"
         self.continue_btn.setText(f"{verb}: {lesson_title}")
         self.continue_btn.setVisible(bool(lesson_id))
+
+    def set_weak_topics(self, has_history, names):
+        """Fill the weak-topics card. Hidden until the user has taken a quiz."""
+        self.weak_card.setVisible(has_history)
+        if names:
+            self.weak_title.setText("Review: " + ", ".join(names))
+            self.weak_note.setText("Your lowest scores over the last 30 days of quizzes.")
+            self.weak_btn.setText("Quiz these")
+        else:
+            self.weak_title.setText("No weak topics yet")
+            self.weak_note.setText("A topic shows up here once you've missed it in a few "
+                                   "quiz questions.")
+            self.weak_btn.setText("Take a quiz")
+        self._weak_names = list(names)
+
+    def _show_level(self, value):
+        if value in self.level_buttons:
+            self.level_buttons[value].setChecked(True)
 
     def _on_continue(self):
         if self._lesson_id:

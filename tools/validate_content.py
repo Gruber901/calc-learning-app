@@ -9,7 +9,7 @@ import sys
 
 from matplotlib.mathtext import MathTextParser
 
-from app.content import ContentStore, iter_leaves
+from app.content import LEVELS, ContentStore, iter_leaves
 from app.widgets.math_cache import MATH_PATTERN
 
 BLOCK_FIELDS = {                  # required fields for each lesson block type
@@ -56,6 +56,26 @@ def validate(store=None, graphs=None):
         for r in t.get("related", []):
             if r not in store.topics_by_id:
                 err(f"{where}: related id '{r}' doesn't exist")
+        if t.get("id") in store.cards_without_level:
+            err(f"{where}: missing 'level' (calc1 or calc2)")
+        elif t.get("level") not in LEVELS:
+            err(f"{where}: level {t.get('level')!r} must be one of {', '.join(LEVELS)}")
+        wrong = t.get("distractors")
+        if wrong is not None:
+            first = t.get("latex") if isinstance(t.get("latex"), str) else (t.get("latex") or [None])[0]
+            if not (isinstance(wrong, list) and all(isinstance(d, str) and d for d in wrong)):
+                err(f"{where}: distractors must be a list of latex strings")
+                wrong = []
+            if not first:
+                err(f"{where}: has distractors but no latex to be the right answer")
+            if first in wrong:
+                err(f"{where}: a distractor is the same as the right answer")
+            if len(set(wrong)) != len(wrong):
+                err(f"{where}: duplicate distractors")
+            for d in wrong:
+                problem = _bad_tex(d)
+                if problem:
+                    err(f"{where}: distractor doesn't parse ({problem}): {d}")
         for field in ("latex", "name_latex"):
             tex = t.get(field)
             for line in ([tex] if isinstance(tex, str) else tex or []):
@@ -93,7 +113,13 @@ def validate(store=None, graphs=None):
     for leaf in iter_leaves(store.outline):
         if "lesson" not in leaf or "title" not in leaf:
             err(f"outline: leaf {leaf} needs both 'title' and 'lesson'")
-        elif not store.lesson_exists(leaf["lesson"]):
+            continue
+        if leaf["lesson"] not in store.lesson_level:
+            err(f"outline: '{leaf['title']}' has no level (set \"level\" on it or a parent group)")
+        elif store.lesson_level[leaf["lesson"]] not in LEVELS:
+            err(f"outline: '{leaf['title']}' level {store.lesson_level[leaf['lesson']]!r} "
+                f"must be one of {', '.join(LEVELS)}")
+        if not store.lesson_exists(leaf["lesson"]):
             notes.append(f"outline: '{leaf['title']}' ({leaf['lesson']}) is not written yet")
 
     # --- graphs ---
@@ -102,6 +128,8 @@ def validate(store=None, graphs=None):
     for g in graphs:
         if g.lesson_id and g.lesson_id not in store.titles:
             err(f"graph {g.id}: lesson_id '{g.lesson_id}' isn't in outline.json")
+        if g.level not in LEVELS:
+            err(f"graph {g.id}: level {g.level!r} must be one of {', '.join(LEVELS)}")
         if g.factory is None:
             notes.append(f"graph {g.id}: no widget yet (hidden from the gallery)")
 

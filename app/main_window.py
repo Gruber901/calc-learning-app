@@ -8,15 +8,18 @@ from app import APP_TITLE
 from app.widgets.search_bar import SearchBar
 from app.feedback import FeedbackSender
 from app.widgets.about_dialog import AboutFeedbackDialog
+from app import level, quiz
 from app.content import lesson_exists
 from app.screens.home import HomeScreen
 from app.screens.learn import LearnScreen
 from app.screens.flashcards import FlashcardsScreen
 from app.screens.graphs import GraphsScreen
+from app.screens.quiz import QuizScreen
+from app.widgets.level_dialog import LevelDialog
 
-# (screen key, nav label). Quiz is left out until app/screens/quiz.py is built.
-NAV = [("home", "Home"), ("learn", "Learn"),
-       ("flashcards", "Flashcards"), ("graphs", "Graphs")]
+# (screen key, nav label)
+NAV = [("home", "Home"), ("learn", "Learn"), ("flashcards", "Flashcards"),
+       ("quiz", "Quiz"), ("graphs", "Graphs")]
 
 LAST_LESSON_KEY = "learn/last_lesson"
 GEOMETRY_KEY = "window/geometry"
@@ -37,6 +40,7 @@ class MainWindow(QMainWindow):
             "home": HomeScreen(),
             "learn": LearnScreen(),
             "flashcards": FlashcardsScreen(),
+            "quiz": QuizScreen(),
             "graphs": GraphsScreen(),
         }
         for screen in self.screens.values():
@@ -92,8 +96,12 @@ class MainWindow(QMainWindow):
         learn.lesson_shown.connect(self._remember_lesson)
         self.screens["flashcards"].info_requested.connect(self.open_learn)
         self.screens["graphs"].learn_requested.connect(self.open_learn_lesson)
+        self.screens["quiz"].lesson_requested.connect(self.open_learn_lesson)
+        self.screens["quiz"].history_changed.connect(self._update_weak_topics)
+        home.weak_quiz_requested.connect(self.quiz_weak_topics)
+        level.notifier().changed.connect(lambda _lvl: self._update_home())
 
-        self._update_continue()
+        self._update_home()
         self._restore_state()
 
         # feedback: anything that couldn't be sent last time goes out now
@@ -118,6 +126,12 @@ class MainWindow(QMainWindow):
         current = next(k for k, w in self.screens.items() if w is self.stack.currentWidget())
         self.settings.setValue(SCREEN_KEY, current)
         super().closeEvent(event)
+
+    def ask_level_if_unset(self):
+        """First-run prompt for Calc 1 / Calc 2 / Both. main.py calls this after the window
+        is shown; tests and offscreen runs never do, so they're never blocked by it."""
+        if not level.is_set():
+            LevelDialog(self).exec()
 
     def show_screen(self, key):
         self.stack.setCurrentWidget(self.screens[key])
@@ -159,6 +173,20 @@ class MainWindow(QMainWindow):
         elif hit.kind == "graph":
             self.show_screen("graphs")               # builds the gallery on first view
             self.screens["graphs"].open_graph(hit.target)
+
+    # --- Home: Continue button and weak topics ---
+    def _update_home(self):
+        self._update_continue()
+        self._update_weak_topics()
+
+    def _update_weak_topics(self):
+        weak = quiz.weak_topics(level=level.current())
+        self.screens["home"].set_weak_topics(bool(quiz.load_history()), [w.name for w in weak])
+
+    def quiz_weak_topics(self):
+        """Home's "Quiz these": start a weak-topic quiz right away."""
+        self.screens["quiz"].start_weak()
+        self.show_screen("quiz")
 
     # --- "Continue where you left off" ---
     def _remember_lesson(self, lesson_id):

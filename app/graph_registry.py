@@ -17,6 +17,7 @@ class GraphEntry:
     hint: str = ""
     factory: Optional[Callable[[], QWidget]] = None
     lesson_id: Optional[str] = None     # a "lesson" value from outline.json
+    level: str = "calc1"                # "calc1" or "calc2"; search labels out-of-level graphs
 
 GRAPHS = [
     GraphEntry(
@@ -46,6 +47,7 @@ GRAPHS = [
         title="Volume of Revolution",
         hint="Pick a region to see the solid it sweeps out when rotated.",
         factory=VolumeRevolution,
+        level="calc2",
     ),
     GraphEntry(
         id="integral-approx",
@@ -53,6 +55,7 @@ GRAPHS = [
         hint="Pick a method, then raise n. Watch the error bound shrink and the approximation close in on the exact value.",
         factory=IntegralApproxPlot,
         lesson_id="approximation",
+        level="calc2",
     ),
 
 ]

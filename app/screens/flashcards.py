@@ -1,7 +1,7 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout,
                                QPushButton, QLabel, QButtonGroup)
-from app import content
+from app import content, level
 from PySide6.QtGui import QShortcut, QKeySequence
 import random
 
@@ -11,7 +11,7 @@ from app.widgets.flip_card import FlipCard
 DECKS = [("Derivatives", "derivatives"), ("Integrals", "integrals"),
          ("Trig", "trig"), ("All", None)]
 
-EXCLUDED_SOURCES = {"unit1_foundations", "unit2_unit_circle", "extra_rules"}   # not used as flashcards
+EXCLUDED_SOURCES = content.NON_CARD_SOURCES        # not used as flashcards
 
 ALMOST_GAP = 3   # "Almost" cards come back this many cards later
 
@@ -31,6 +31,7 @@ class FlashcardsScreen(QWidget):
         self._revealed = False          # has the current card been flipped to its back yet?
         self._build_ui()
         self._apply_category()
+        level.notifier().changed.connect(lambda _lvl: self._apply_category())
 
     # --- UI --------------------------------------------------------------
     def _build_ui(self):
@@ -64,12 +65,14 @@ class FlashcardsScreen(QWidget):
         row.addStretch()
 
         self.deck_group = QButtonGroup(self)       # exclusive by default: one checked at a time
+        self.deck_buttons = {}                     # category key -> button
         deck_row = QHBoxLayout()
         for label, key in DECKS:
             b = QPushButton(label)
             b.setCheckable(True)
             b.setChecked(key is None)              # "All" starts selected
             b.setFocusPolicy(Qt.NoFocus)           # keeps Space/Enter shortcuts working
+            self.deck_buttons[key] = b
             self.deck_group.addButton(b)
             b.clicked.connect(lambda _=False, k=key: self._select_category(k))
             deck_row.addWidget(b)
@@ -113,7 +116,15 @@ class FlashcardsScreen(QWidget):
         self._apply_category()
 
     def _apply_category(self):
-        self.start_session([t for t in self._all_topics
+        """Start the chosen deck, keeping only cards in the user's level. Decks with no
+        cards at this level are disabled (e.g. Derivatives at Calc 2)."""
+        in_level = [t for t in self._all_topics if level.includes(t.get("level", "calc1"))]
+        for key, btn in self.deck_buttons.items():
+            btn.setEnabled(key is None or any(t.get("category") == key for t in in_level))
+        if not self.deck_buttons[self._category].isEnabled():
+            self._category = None
+            self.deck_buttons[None].setChecked(True)
+        self.start_session([t for t in in_level
                             if self._category is None or t.get("category") == self._category])
 
     def start_session(self, topics):

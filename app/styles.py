@@ -20,6 +20,7 @@ PALETTE = {
     "text_muted": "#b8bac8",
     "text_nav": "#c8cad6",
     "text_disabled": "#6b6d7a",
+    "out_of_level": "#8a8c9b",    # Learn sidebar units outside the user's level
     "accent": "#3b6ea5",          # buttons, current nav tab
     "accent_hover": "#4a85c5",
     "accent_pressed": "#2d5584",
@@ -119,6 +120,14 @@ QPushButton#continueBtn { padding: 12px 22px; font-weight: bold; }
 #HomeCard:hover { border-color: $focus; }
 QLabel#HomeCardTitle { font-size: 26px; font-weight: bold; }
 QLabel#HomeCardText { color: $text_muted; }
+QLabel#levelLabel { color: $text_muted; }
+QPushButton#levelBtn { background-color: $surface; color: $text_nav; padding: 6px 18px; }
+QPushButton#levelBtn:hover { background-color: $nav_hover; color: white; }
+QPushButton#levelBtn:checked { background-color: $accent; color: white; border: none; }
+QPushButton#levelChoice { text-align: left; padding: 12px 18px; background-color: $surface; }
+QPushButton#levelChoice:hover { background-color: $accent; }
+#weakCard { background: $surface; border-radius: 12px; }
+QLabel#weakTitle { font-size: 20px; font-weight: bold; }
 
 /* Small grey hint lines (keyboard shortcuts etc.) */
 QLabel#hint { color: $text_muted; font-size: 15px; }
@@ -155,6 +164,24 @@ QScrollArea#lessonScroll { background-color: $paper; border: none; }
 #lessonPage QFrame#feedback[state="right"] { background: $right_bg; border: 1px solid $right_border; border-radius: 6px; }
 #lessonPage QFrame#feedback[state="wrong"] { background: $wrong_bg; border: 1px solid $wrong_border; border-radius: 6px; }
 #lessonPage QFrame#feedback[state="reveal"] { background: $reveal_bg; border: 1px solid $reveal_border; border-radius: 6px; }
+
+/* Quiz screen (app/screens/quiz.py): same paper page as Learn */
+#lessonPage QCheckBox { color: $paper_text; font-size: ${lesson_px}px; spacing: 10px; }
+#lessonPage QCheckBox:disabled { color: $paper_rule; }
+#lessonPage QCheckBox::indicator { width: 18px; height: 18px; border: 2px solid $card_ink; border-radius: 4px; background: $card; }
+#lessonPage QCheckBox::indicator:checked { background: $accent; }
+#lessonPage QCheckBox::indicator:disabled { border-color: $paper_rule; }
+#lessonPage QLabel#quizNote { color: $card_ink; font-size: 17px; }
+#lessonPage QPushButton#lengthBtn { background-color: $card; color: $card_ink; border: 1px solid $paper_rule; }
+#lessonPage QPushButton#lengthBtn:checked { background-color: $accent; color: white; border: 1px solid $accent; }
+#lessonPage QPushButton#quizPrimary { padding: 10px 24px; font-weight: bold; }
+#lessonPage QPushButton#quizPrimary:disabled { background-color: $paper_rule; }
+#lessonPage QPushButton#quizSecondary { background-color: $secondary; color: white; padding: 10px 20px; }
+#lessonPage QPushButton#quizSecondary:hover { background-color: $secondary_hover; }
+#lessonPage QPushButton#quizSecondary:disabled { background-color: $paper_rule; }
+#lessonPage QPushButton#quizLink { background: transparent; color: $paper_link; padding: 2px 0; text-decoration: underline; font-size: 18px; }
+#lessonPage QProgressBar#unitBar { background: $card; border: 1px solid $paper_rule; border-radius: 6px; }
+#lessonPage QProgressBar#unitBar::chunk { background: $correct; border-radius: 5px; }
 
 QSplitter::handle { background: transparent; }
 QSplitter::handle:hover { background: $accent; }

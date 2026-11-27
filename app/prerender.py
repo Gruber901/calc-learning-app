@@ -52,6 +52,17 @@ def collect_snippets():
             elif kind == "summary":
                 for tid in b.get("ids", []):
                     add_topic(tid)
+
+    # quiz card questions (app/quiz.py): the prompt, right answer and hand-written
+    # wrong answers. Automatic wrong answers are other cards' answers, so they're here too.
+    from app.quiz import quiz_cards
+    for card in quiz_cards():
+        if card.get("name_latex"):
+            add(card["name_latex"], TEXT_SIZE)
+        tex = card["latex"]
+        add(tex if isinstance(tex, str) else tex[0], TEXT_SIZE)
+        for wrong in card.get("distractors", []):
+            add(wrong, TEXT_SIZE)
     return out
 
 

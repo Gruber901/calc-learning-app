@@ -10,10 +10,12 @@ Ranking, best first:
   3  every query word is somewhere in the title or the subtitle (and hidden keywords)
 Ties break by kind (lesson, section, topic, graph), then alphabetically by title.
 Case and accents are ignored, and every query word has to match.
+Content outside the user's level is still found; each hit carries its `level` so the
+popup can label it (e.g. "Calc 2 · Lesson").
 """
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
 
@@ -31,6 +33,7 @@ class SearchHit:
     title: str
     subtitle: str
     target: Any         # lesson id, (lesson id, heading index), topic id or graph id
+    level: str = field(default="calc1", compare=False)   # shown as "Calc 2" when out of level
 
 
 def normalize(text):
@@ -63,6 +66,7 @@ def build_index(content=None, graphs=None):
         graphs = GRAPHS
 
     entries = []
+    level_of = getattr(content, "level_of_lesson", lambda _lesson_id: "calc1")
 
     def walk(nodes, path):
         for n in nodes:
@@ -70,7 +74,7 @@ def build_index(content=None, graphs=None):
                 walk(n["children"], path + [n["title"]])
             elif content.lesson_exists(n["lesson"]):        # unwritten lessons stay hidden
                 entries.append(_Entry(SearchHit("lesson", n["title"], " › ".join(path),
-                                                n["lesson"])))
+                                                n["lesson"], level_of(n["lesson"]))))
     walk(content.outline, [])
 
     for lesson_id, data in content.lessons.items():
@@ -78,16 +82,18 @@ def build_index(content=None, graphs=None):
         headings = [b for b in data.get("blocks", []) if b.get("type") == "heading"]
         for i, b in enumerate(headings):
             entries.append(_Entry(SearchHit("section", _plain(b.get("text", "")),
-                                            lesson_title, (lesson_id, i))))
+                                            lesson_title, (lesson_id, i), level_of(lesson_id))))
 
     for t in content.topics:
-        entries.append(_Entry(SearchHit("topic", t["name"], t.get("formula", ""), t["id"]),
+        entries.append(_Entry(SearchHit("topic", t["name"], t.get("formula", ""), t["id"],
+                                        t.get("level", "calc1")),
                               keywords=t["id"]))
 
     for g in graphs:
         if g.factory is None:                                # hidden from the gallery too
             continue
-        entries.append(_Entry(SearchHit("graph", g.title, g.hint, g.id)))
+        entries.append(_Entry(SearchHit("graph", g.title, g.hint, g.id,
+                                        getattr(g, "level", "calc1"))))
     return entries
 
 

@@ -21,6 +21,18 @@ COMING_SOON = {"blocks": [{"type": "text", "text": "Lesson coming soon."}]}
 
 log = logging.getLogger(__name__)
 
+# Difficulty levels. Content is tagged calc1 or calc2; the user's setting can also be "both".
+LEVELS = ("calc1", "calc2")
+LEVEL_LABELS = {"calc1": "Calc 1", "calc2": "Calc 2", "both": "Both"}
+CALC2_SOURCES = {"techniques"}        # card files whose cards default to calc2
+# Card files that aren't flashcards (reference material); the quiz skips them too.
+NON_CARD_SOURCES = {"unit1_foundations", "unit2_unit_circle", "extra_rules"}
+
+
+def level_includes(current, level):
+    """True if content tagged `level` belongs to the user's setting `current`."""
+    return current == "both" or level == current
+
 
 def iter_leaves(nodes):
     """Yield every leaf node (one without 'children'), however deeply nested."""
@@ -38,16 +50,40 @@ class ContentStore:
 
         # topics: every content/**/*.json file is a list of topic cards
         self.topics = []
+        self.cards_without_level = []          # ids whose "level" was defaulted (the validator flags them)
         for f in sorted(Path(content_dir).rglob("*.json")):
             items = self._read(f, expect=list)
             for t in items or []:
                 t["source"] = f.stem          # e.g. "unit1_foundations"
+                if "level" not in t:
+                    t["level"] = "calc2" if f.stem in CALC2_SOURCES else "calc1"
+                    self.cards_without_level.append(t.get("id"))
             self.topics.extend(items or [])
         self.topics_by_id = {t["id"]: t for t in self.topics}
 
         # outline: the Learn sidebar tree
         self.outline = self._read(self._lessons_dir / "outline.json", expect=list) or []
         self.titles = {leaf["lesson"]: leaf["title"] for leaf in iter_leaves(self.outline)}
+
+        # levels and quiz units. A node's "level" / "unit" applies to everything under it;
+        # the nearest one wins. Without a "unit", a lesson's unit is its top-level group.
+        self.lesson_level = {}                 # lesson id -> "calc1" / "calc2" (tagged leaves only)
+        self.lesson_unit = {}                  # lesson id -> unit name, e.g. "Techniques"
+        self.units = []                        # unit names in outline order
+
+        def walk(nodes, level, unit):
+            for n in nodes:
+                lvl = n.get("level", level)
+                u = n.get("unit", unit or n.get("title"))
+                if "children" in n:
+                    walk(n["children"], lvl, u)
+                elif "lesson" in n:
+                    if lvl:
+                        self.lesson_level[n["lesson"]] = lvl
+                    self.lesson_unit[n["lesson"]] = u
+                    if u not in self.units:
+                        self.units.append(u)
+        walk(self.outline, None, None)
 
         # lessons: only the ones in the outline that have a readable file
         self.lessons = {}
@@ -94,6 +130,23 @@ class ContentStore:
 
     def lesson(self, lesson_id):
         return self.lessons.get(lesson_id, COMING_SOON)
+
+    def level_of_lesson(self, lesson_id):
+        return self.lesson_level.get(lesson_id, "calc1")
+
+    def card_unit(self, topic):
+        """The quiz unit of a topic card: its lesson's unit, else its category ("Trig")."""
+        lesson_id = self.topic_lesson.get(topic.get("id"))
+        if lesson_id in self.lesson_unit:
+            return self.lesson_unit[lesson_id]
+        return topic.get("category", "").title()
+
+    def unit_levels(self):
+        """{unit: set of levels of its lessons}, e.g. {"Techniques": {"calc2"}}."""
+        out = {u: set() for u in self.units}
+        for lesson_id, unit in self.lesson_unit.items():
+            out[unit].add(self.level_of_lesson(lesson_id))
+        return out
 
 
 @lru_cache(maxsize=1)
