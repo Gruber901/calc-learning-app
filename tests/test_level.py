@@ -83,17 +83,20 @@ def test_sidebar_dims_and_sorts_out_of_level_units(qapp):
     level.set("calc1")
     integrals = next(i for i in _top_items(sidebar) if i.text(0) == "Integrals")
     kids = [integrals.child(i) for i in range(integrals.childCount())]
-    assert (kids[-1].text(0), kids[-1].text(1)) == ("Integration Techniques", "Calc 2")
-    assert kids[-1].data(0, Qt.UserRole + 1) is True and not kids[-1].isExpanded()
-    assert kids[-1].child(0).flags() & Qt.ItemIsSelectable          # still clickable
-    assert kids[-1].child(0).text(1) == ""                           # tagged once, on the unit
+    calc2_groups = [("Integration Techniques", "Calc 2"), ("Applications", "Calc 2")]
+    assert [(k.text(0), k.text(1)) for k in kids[-2:]] == calc2_groups   # sorted last, in outline order
+    for k in kids[-2:]:
+        assert k.data(0, Qt.UserRole + 1) is True and not k.isExpanded()
+        assert k.child(0).flags() & Qt.ItemIsSelectable              # still clickable
+        assert k.child(0).text(1) == ""                               # tagged once, on the unit
 
     level.set("calc2")
     tops = [(i.text(0), i.text(1)) for i in _top_items(sidebar)]
     assert tops == [("Integrals", ""), ("Derivatives", "Calc 1"), ("Trig", "Calc 1")]
     integrals = _top_items(sidebar)[0]
-    assert (integrals.child(0).text(0), integrals.child(0).text(1)) == ("Integration Techniques", "")
-    assert integrals.child(1).text(1) == "Calc 1"
+    assert [(integrals.child(i).text(0), integrals.child(i).text(1)) for i in (0, 1)] == \
+        [("Integration Techniques", ""), ("Applications", "")]
+    assert integrals.child(2).text(1) == "Calc 1"
     assert sidebar.first_lesson_id() == "by-parts"
 
 

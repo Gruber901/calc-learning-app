@@ -3,19 +3,21 @@
 Personal dev to-do and idea list. Not part of the app. Add ideas at the top of a section;
 move finished items to "Done" instead of deleting them.
 
-Detailed plans for the open items are in `docs/plans/`, built in this order:
-D lessons, E graphs (B search and C difficulty + quiz are done).
+Detailed plans for the open items are in `docs/plans/`: E graphs is next
+(B search, C difficulty + quiz and D lessons are done).
 
 ## Ideas / Backlog
 - [ ] Flashcards: add a "Custom" deck button next to Derivatives / Integrals / Trig / All. It opens a picker (checkbox list of every card, grouped by category, with select all/none per group) so the user chooses exactly which cards are included. Save the selection (QSettings) so the Custom deck keeps it between launches.
 - [ ] Lessons: add a small link to related graphs (e.g. "See it: Area Plot" in FTC) that opens that graph. Graphs already point to lessons via `lesson_id` in `app/graph_registry.py`, so the reverse links can come from there.
 - [ ] New graphs: f vs f′ vs F (fills the `f-fprime-F` placeholder), arc length, surface area (`docs/plans/E-graphs.md`). A separate "surface of revolution" graph was dropped: it overlaps Surface area and Volume.
-- [ ] Write the remaining lessons, one at a time with review in between (`docs/plans/D-lessons.md`): trig-foundations (rewrite), trig-unit-circle, trig-identities, approximation, improper-integrals, then a new Applications unit (volumes, arc length, surface area). Give the Applications group `"level": "calc2"` in `outline.json`.
 
 ## Bugs / Polish
-- [ ] Quiz: write `distractors` for the integral (`rules.json`) and trig-identity cards too. Their wrong choices are borrowed from other cards, which have a different left side (e.g. "Integral of cos x" next to ∫ tan x dx), so the answer is easy to spot.
+- [ ] Quiz: write `distractors` for the integral (`rules.json`) cards too (the 9 trig-identity cards got theirs with the trig-identities lesson). Their wrong choices are borrowed from other cards, which have a different left side (e.g. "Integral of cos x" next to ∫ tan x dx), so the answer is easy to spot.
 
 ## Done
+- [x] Remaining lessons (`docs/plans/D-lessons.md`), each reviewed in the app before the next: trig-foundations (rewrite), trig-unit-circle, trig-identities, approximation, improper-integrals, and a new Applications unit (calc2, its own quiz unit) with volumes, arc-length and surface-area. New cards: 2 in `unit1_foundations.json`, 1 in `unit2_unit_circle.json`, 8 in `techniques.json`, 7 in the new `applications.json`; distractors on the 9 trig-identity cards. The Volume of Revolution graph now links to the volumes lesson.
+- [x] Lesson figures (`app/widgets/figures.py`): an example, question or `figure` block can show a labeled right triangle, unit circle, sin/cos graph, Riemann sum, area under a curve (to ∞, asymptotes, comparison curve), solid of revolution (disk, washer or surface band) or arc. Drawn by matplotlib into the math cache and prerendered; also shown in the Quiz.
+- [x] Lesson questions no longer scroll the page when Submit locks them (focus used to jump to the next button).
 - [x] Quiz screen (`docs/plans/C-difficulty-quiz.md`): setup (units, 5/10/20, focus on weak topics), one question at a time with Back/Next, results at the end with a bar per unit and every miss linked to its lesson; "Retake missed". Questions are lesson `question` blocks plus generated card questions with hand-written distractors on the 23 derivative and 9 technique cards. History in `%LOCALAPPDATA%\CalcLearningApp\quiz_history.json`; weak topics on a Home card with "Quiz these".
 - [x] Difficulty level: Calc 1 / Calc 2 / Both, first-run prompt plus a Home toggle (`app/level.py`). Out-of-level units sort last in the Learn sidebar, dimmed and tagged "Calc 2"; flashcards and the quiz leave them out; search still finds them, labeled. Every card and outline leaf has a `level` (the validator checks).
 - [x] Global search (`docs/plans/B-search.md`): a box in the nav bar on every screen (Ctrl+K) with one ranked list of lessons, sections, topics and graphs; a section result scrolls Learn to that heading. Replaced the Learn sidebar's search box.

@@ -31,11 +31,11 @@ def test_hand_written_distractors_come_first():
 
 
 def test_cards_without_distractors_borrow_from_their_unit_and_level():
-    card = store().topics_by_id["trig-sum-diff-sin"]
+    card = store().topics_by_id["int-cos"]
     assert "distractors" not in card
     q = quiz.card_question(card, quiz.quiz_cards(), rng=random.Random(0))
     same = {f"${quiz._first_line(t['latex'])}$" for t in quiz.quiz_cards()
-            if store().card_unit(t) == "Trig"}
+            if store().card_unit(t) == "Integrals" and t["level"] == "calc1"}
     assert len(q.choices) == quiz.CARD_CHOICES and set(q.choices) <= same
 
 
@@ -48,7 +48,7 @@ def test_list_latex_cards_use_their_first_line():
 
 def test_every_hand_written_card_has_three_distractors():
     for t in store().topics:
-        if t["category"] == "derivatives" or t["source"] == "techniques":
+        if t["category"] == "derivatives" or t["source"] in ("techniques", "unit3_identities", "applications"):
             assert len(t.get("distractors", [])) == 3, t["id"]
 
 

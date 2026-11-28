@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLa
 
 from app import level, quiz
 from app.content import level_includes, store
+from app.widgets.figure_label import FigureLabel
 from app.widgets.layout import centered
 from app.widgets.math_label import RichLabel
 
@@ -264,6 +265,8 @@ class QuizScreen(QWidget):
         self.unit_label.setText(q.unit)
         _clear(self.q_layout)
         self.q_layout.addWidget(RichLabel(q.prompt))
+        if q.figure:
+            self.q_layout.addWidget(FigureLabel(q.figure))
         if getattr(self, "choice_group", None) is not None:
             self.choice_group.deleteLater()
         self.choice_group = QButtonGroup(self)

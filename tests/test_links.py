@@ -9,12 +9,10 @@ from app.screens.flashcards import EXCLUDED_SOURCES
 
 # Card sources whose lesson isn't written yet; Info shows the card on its own page until then.
 # Remove an entry when its lesson lands (Plan D).
-ALLOWED_ORPHAN_SOURCES = {
-    "unit3_identities": "trig-identities lesson",
-}
+ALLOWED_ORPHAN_SOURCES = {}
 
 # Graph "Learn more" targets that are planned but not written. Plan D empties this.
-PENDING_LESSONS = {"trig-unit-circle", "approximation"}
+PENDING_LESSONS = set()
 
 
 def flashcard_topics():

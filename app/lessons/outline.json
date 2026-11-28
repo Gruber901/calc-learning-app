@@ -11,7 +11,11 @@
       {"title": "Trig Substitution", "lesson": "trig-sub"},
       {"title": "Partial Fraction Decomposition", "lesson": "partial-fractions"},
       {"title": "Approximation", "lesson": "approximation"},
-      {"title": "Improper Integrals", "lesson": "improper-integrals"}]}]},
+      {"title": "Improper Integrals", "lesson": "improper-integrals"}]},
+    {"title": "Applications", "level": "calc2", "unit": "Applications", "children": [
+      {"title": "Volumes of Revolution", "lesson": "volumes"},
+      {"title": "Arc Length", "lesson": "arc-length"},
+      {"title": "Surface Area", "lesson": "surface-area"}]}]},
   {"title": "Trig", "level": "calc1", "children": [
     {"title": "Foundations", "lesson": "trig-foundations"},
     {"title": "Unit Circle", "lesson": "trig-unit-circle"},

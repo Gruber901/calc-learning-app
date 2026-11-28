@@ -2,6 +2,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QFrame, QVBoxLayout, QHBoxLayout, QWidget,
                                QRadioButton, QButtonGroup, QPushButton)
 
+from app.widgets.figure_label import FigureLabel
 from app.widgets.math_label import RichLabel
 
 TRIES_BEFORE_REVEAL = 2      # wrong answers allowed before the correct choice is shown
@@ -19,9 +20,12 @@ class QuestionBlock(QFrame):
         self._misses = 0
 
         self.setObjectName("lessonCard")             # light card, styled in app/styles.py
+        self.setFocusPolicy(Qt.ClickFocus)           # can hold focus once it locks (see _lock)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 14, 14, 14)
         layout.addWidget(RichLabel(f"{number}. {data['prompt']}"))
+        if data.get("figure"):
+            layout.addWidget(FigureLabel(data["figure"]))
 
         self.group = QButtonGroup(self)
         self._rows = {}                                         # choice index -> row widget
@@ -85,6 +89,10 @@ class QuestionBlock(QFrame):
         self._lock()
 
     def _lock(self):
+        # Disabling a focused button makes Qt pass focus to the next widget in the tab
+        # chain, and the lesson's scroll area then jumps to show it. Park focus on this
+        # card first (setFocus never scrolls), so the page stays where it is.
+        self.setFocus(Qt.OtherFocusReason)
         for b in self.group.buttons():
             b.setEnabled(False)
         self.submit_btn.setEnabled(False)

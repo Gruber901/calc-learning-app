@@ -44,6 +44,11 @@ PALETTE = {
     "paper_text": "#1a1a1a",
     "paper_link": "#0b4f9e",
     "paper_choice": "#53afd4",
+    "figure_fill": "#dce8f4",     # inside of lesson triangle figures
+    "figure_axis": "#8a8778",     # axes and grid in lesson figures
+    "figure_ray": "#2f5fb3",      # unit-circle angle ray, point and arc
+    "figure_sin": "#d1453b",      # sin x in lesson graphs (red, like the Unit Circle graph)
+    "figure_cos": "#2f6fed",      # cos x in lesson graphs (blue)
     "card": "#ffffff",
     "card_border": "#d0d5dd",
     "card_ink": "#1d2939",

@@ -10,6 +10,7 @@ import sys
 from matplotlib.mathtext import MathTextParser
 
 from app.content import LEVELS, ContentStore, iter_leaves
+from app.widgets import figures
 from app.widgets.math_cache import MATH_PATTERN
 
 BLOCK_FIELDS = {                  # required fields for each lesson block type
@@ -19,6 +20,7 @@ BLOCK_FIELDS = {                  # required fields for each lesson block type
     "topic": ["id"],
     "question": ["prompt", "choices", "answer"],
     "example": ["problem", "solution"],
+    "figure": ["figure"],
 }
 TOPIC_FIELDS = ["id", "name", "category", "formula"]
 
@@ -101,6 +103,15 @@ def validate(store=None, graphs=None):
             if kind == "question" and "choices" in b and "answer" in b:
                 if not (isinstance(b["answer"], int) and 0 <= b["answer"] < len(b["choices"])):
                     err(f"{where} (question): answer {b['answer']!r} isn't a valid choice index")
+            if "figure" in b:
+                if kind not in ("figure", "example", "question"):
+                    err(f"{where} ({kind}): only figure, example and question blocks can have a figure")
+                for problem in figures.problems(b["figure"]):
+                    err(f"{where} ({kind}): {problem}")
+                for tex in figures.labels(b["figure"]):
+                    problem = _bad_tex(tex)
+                    if problem:
+                        err(f"{where} ({kind}): figure label doesn't parse ({problem}): {tex}")
             texts = [b.get(k, "") for k in ("text", "prompt", "feedback", "problem", "solution")]
             texts += b.get("choices", []) if kind == "question" else []
             for text in texts:

@@ -1,5 +1,6 @@
 from PySide6.QtWidgets import QFrame, QVBoxLayout, QPushButton
 
+from app.widgets.figure_label import FigureLabel
 from app.widgets.math_label import RichLabel
 
 
@@ -13,6 +14,8 @@ class ExampleBlock(QFrame):
         self._solution_text = data["solution"]
 
         self._layout.addWidget(RichLabel(f"Example {number}: {data['problem']}"))
+        if data.get("figure"):
+            self._layout.addWidget(FigureLabel(data["figure"]))
 
         self.toggle_btn = QPushButton("Show solution")
         self.toggle_btn.setCheckable(True)

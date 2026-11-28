@@ -14,7 +14,7 @@ import json
 import logging
 import math
 import random
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -44,6 +44,7 @@ class Question:
     source: str = "lesson"   # "lesson" or "card"
     topic_ids: tuple = ()
     lesson_id: Optional[str] = None
+    figure: object = field(default=None, compare=False)   # lesson figure spec (dict or list)
 
     def stat_keys(self):
         return stat_keys(self.topic_ids, self.unit)
@@ -68,7 +69,7 @@ def lesson_questions(content=None):
                 id=f"{lesson_id}#{n}", unit=content.lesson_unit.get(lesson_id, "Other"),
                 level=content.level_of_lesson(lesson_id), prompt=b["prompt"],
                 choices=tuple(b["choices"]), answer=b["answer"], feedback=b.get("feedback", ""),
-                source="lesson", lesson_id=lesson_id))
+                source="lesson", lesson_id=lesson_id, figure=b.get("figure")))
     return out
 
 

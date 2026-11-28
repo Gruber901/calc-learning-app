@@ -8,6 +8,7 @@ from app.widgets.lesson_sidebar import LessonSidebar
 from app.widgets.math_label import MathLabel, RichLabel
 from app.widgets.question_block import QuestionBlock
 from app.widgets.example_block import ExampleBlock
+from app.widgets.figure_label import FigureLabel
 from app.widgets.grip_splitter import GripSplitter
 from app.widgets.layout import centered
 from app.styles import PALETTE
@@ -123,6 +124,8 @@ class LearnScreen(QWidget):
             elif kind == "example":
                 counts["example"] += 1
                 col.addWidget(ExampleBlock(b, counts["example"]))
+            elif kind == "figure":
+                col.addWidget(FigureLabel(b["figure"], background=PALETTE["paper"]))
 
         col.addStretch()
         self.scroll.setWidget(page)                  # scroll area deletes the old page

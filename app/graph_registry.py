@@ -47,6 +47,7 @@ GRAPHS = [
         title="Volume of Revolution",
         hint="Pick a region to see the solid it sweeps out when rotated.",
         factory=VolumeRevolution,
+        lesson_id="volumes",
         level="calc2",
     ),
     GraphEntry(

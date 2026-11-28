@@ -1,5 +1,5 @@
 """Global search (app/search.py): ranking, sections, unwritten lessons, case and accents."""
-from app.content import store, iter_leaves
+from app.content import ContentStore, iter_leaves, store
 from app.search import SearchHit, build_index, normalize, search
 
 
@@ -26,14 +26,16 @@ def test_heading_word_finds_its_section():
 
 
 def test_unwritten_lessons_are_not_returned():
-    unwritten = [leaf for leaf in iter_leaves(store().outline)
-                 if not store().lesson_exists(leaf["lesson"])]
-    assert unwritten, "every lesson is written: pick another check"
-    index = build_index()
-    lesson_targets = {e.hit.target for e in index if e.hit.kind == "lesson"}
-    for leaf in unwritten:
-        assert leaf["lesson"] not in lesson_targets
-        assert ("lesson", leaf["lesson"]) not in kinds_and_targets(search(leaf["title"]))
+    # A made-up outline leaf with no lesson file, so this holds even once every real lesson is written.
+    content = ContentStore()
+    content.outline[0]["children"].append({"title": "Zebra Integrals", "lesson": "zebra-integrals"})
+    assert not content.lesson_exists("zebra-integrals")
+    index = build_index(content)
+    assert "zebra-integrals" not in {e.hit.target for e in index if e.hit.kind == "lesson"}
+    assert ("lesson", "zebra-integrals") not in kinds_and_targets(search("zebra", index=index))
+    for leaf in iter_leaves(content.outline):            # every written lesson is still found
+        if content.lesson_exists(leaf["lesson"]):
+            assert any(e.hit.target == leaf["lesson"] for e in index if e.hit.kind == "lesson")
 
 
 def test_case_and_accents_are_ignored():
