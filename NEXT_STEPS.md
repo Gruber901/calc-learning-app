@@ -3,18 +3,18 @@
 Personal dev to-do and idea list. Not part of the app. Add ideas at the top of a section;
 move finished items to "Done" instead of deleting them.
 
-Detailed plans for the open items are in `docs/plans/`: E graphs is next
-(B search, C difficulty + quiz and D lessons are done).
+Plans A–E in `docs/plans/` are all done (Learn polish, search, difficulty + quiz,
+lessons, graphs).
 
 ## Ideas / Backlog
 - [ ] Flashcards: add a "Custom" deck button next to Derivatives / Integrals / Trig / All. It opens a picker (checkbox list of every card, grouped by category, with select all/none per group) so the user chooses exactly which cards are included. Save the selection (QSettings) so the Custom deck keeps it between launches.
 - [ ] Lessons: add a small link to related graphs (e.g. "See it: Area Plot" in FTC) that opens that graph. Graphs already point to lessons via `lesson_id` in `app/graph_registry.py`, so the reverse links can come from there.
-- [ ] New graphs: f vs f′ vs F (fills the `f-fprime-F` placeholder), arc length, surface area (`docs/plans/E-graphs.md`). A separate "surface of revolution" graph was dropped: it overlaps Surface area and Volume.
 
 ## Bugs / Polish
 - [ ] Quiz: write `distractors` for the integral (`rules.json`) cards too (the 9 trig-identity cards got theirs with the trig-identities lesson). Their wrong choices are borrowed from other cards, which have a different left side (e.g. "Integral of cos x" next to ∫ tan x dx), so the answer is easy to spot.
 
 ## Done
+- [x] New graphs (`docs/plans/E-graphs.md`), each reviewed in the app before the next: f vs f′ vs F (calc1, FTC; three stacked plots with a draggable marker, tangents and height bars in matching colors), Arc Length (calc2; n chords vs the exact length), Surface Area (calc2; 2D profile + 3D surface with one highlighted frustum band). The shared 3D setup moved to `app/widgets/revolution3d.py` (Volume of Revolution uses it too). Math tests in `tests/test_arc_surface.py`. A separate "surface of revolution" graph was dropped: it overlaps Surface Area and Volume.
 - [x] Remaining lessons (`docs/plans/D-lessons.md`), each reviewed in the app before the next: trig-foundations (rewrite), trig-unit-circle, trig-identities, approximation, improper-integrals, and a new Applications unit (calc2, its own quiz unit) with volumes, arc-length and surface-area. New cards: 2 in `unit1_foundations.json`, 1 in `unit2_unit_circle.json`, 8 in `techniques.json`, 7 in the new `applications.json`; distractors on the 9 trig-identity cards. The Volume of Revolution graph now links to the volumes lesson.
 - [x] Lesson figures (`app/widgets/figures.py`): an example, question or `figure` block can show a labeled right triangle, unit circle, sin/cos graph, Riemann sum, area under a curve (to ∞, asymptotes, comparison curve), solid of revolution (disk, washer or surface band) or arc. Drawn by matplotlib into the math cache and prerendered; also shown in the Quiz.
 - [x] Lesson questions no longer scroll the page when Submit locks them (focus used to jump to the next button).

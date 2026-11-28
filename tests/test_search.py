@@ -100,9 +100,10 @@ def test_unwritten_lessons_and_placeholder_graphs_are_hidden():
     assert "soon" not in targets and "g-soon" not in targets
 
 
-def test_real_graph_placeholders_are_hidden():
+def test_only_graphs_with_a_widget_are_indexed():
+    from app.graph_registry import GRAPHS
     targets = {e.hit.target for e in build_index() if e.hit.kind == "graph"}
-    assert "f-fprime-F" not in targets
+    assert targets == {g.id for g in GRAPHS if g.factory}
     assert "unit-circle" in targets
 
 

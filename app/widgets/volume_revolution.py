@@ -3,22 +3,15 @@
 Left  = 2D plot of the curve(s) with the current slice as a vertical segment.
 Right = 3D solid with the same slice drawn as a disk / washer.
 """
-import matplotlib
 import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
-from matplotlib.ticker import MaxNLocator
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QPushButton,
-                               QSlider, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QSlider, QVBoxLayout,
+                               QWidget)
 
 from app.widgets.formula_view import FormulaView
-
-# Dragging rotates like a turntable: left-right spins around, up-down tilts, and the
-# solid never rolls sideways. matplotlib 3.10+ defaults to "arcball", which rolls
-# freely and made the solid jump around. Older versions already behave like "azel".
-if "axes3d.mouserotationstyle" in matplotlib.rcParams:
-    matplotlib.rcParams["axes3d.mouserotationstyle"] = "azel"
+from app.widgets.revolution3d import N_THETA, Revolution3D
 
 # --- DATA START ---
 # One entry per dropdown choice. A disk is a washer with r = None (radius 0).
@@ -46,15 +39,7 @@ OPTIONS = [
 # --- DATA END ---
 
 N_X = 40       # points along the axis of revolution (fewer = smoother rotation)
-N_THETA = 36   # points around the axis
 SLIDER_MAX = 100
-
-# (elevation, azimuth) in degrees. x is the axis of revolution.
-VIEWS = {
-    "Default": (20, -60),
-    "Side": (0, -90),      # x runs left-right: shows the profile
-    "End-on": (0, 0),      # looking down the x axis: shows the disk/ring
-}
 
 
 class VolumeRevolution(QWidget):
@@ -73,6 +58,7 @@ class VolumeRevolution(QWidget):
         self.canvas2d = FigureCanvasQTAgg(self.fig2d)
         self.fig3d = Figure(tight_layout=True)
         self.canvas3d = FigureCanvasQTAgg(self.fig3d)
+        self.r3d = Revolution3D(self.fig3d, self.canvas3d)   # rotation, zoom, view buttons
 
         # --- labels
         self.equation = FormulaView()          # rendered math, same card as Area Plot
@@ -92,20 +78,10 @@ class VolumeRevolution(QWidget):
         bottom.addWidget(QLabel("Slice position:"))
         bottom.addWidget(self.slider, 1)
 
-        # view buttons for the 3D plot (one click instead of fiddly dragging)
-        views = QHBoxLayout()
-        views.addStretch(1)
-        views.addWidget(QLabel("3D view:"))
-        for name in VIEWS:
-            btn = QPushButton(name)
-            btn.clicked.connect(lambda _=False, n=name: self._set_view(n))
-            views.addWidget(btn)
-        views.addWidget(QLabel("(drag to rotate, scroll to zoom)"))
-
         root = QVBoxLayout(self)
         root.addLayout(top)
         root.addLayout(plots, 1)
-        root.addLayout(views)
+        root.addLayout(self.r3d.view_bar())     # one click instead of fiddly dragging
         root.addLayout(bottom)
         root.addWidget(self.equation)
         root.addWidget(self.slice_info)
@@ -114,38 +90,12 @@ class VolumeRevolution(QWidget):
         self._slice2d = None
         self._slice3d = None
         self._opt = OPTIONS[0]
-        self._clamp_cid = None
 
         # --- signals: dropdown = full redraw, slider = highlight only
         self.picker.currentIndexChanged.connect(self._on_option_changed)
         self.slider.valueChanged.connect(self._update_slice)
 
-        # the mouse wheel zooms the 3D box
-        self.canvas3d.mpl_connect("scroll_event", self._zoom)
-
         self._on_option_changed(0)
-
-    # ---------- 3D interaction
-    def _set_view(self, name):
-        elev, azim = VIEWS[name]
-        self.ax3d.view_init(elev=elev, azim=azim, roll=0)
-        self.canvas3d.draw_idle()
-
-    def _clamp_tilt(self, event):
-        """Stop the tilt at straight down / straight up, so the solid never flips over."""
-        ax = self.ax3d
-        if event.inaxes is ax and abs(ax.elev) > 90:
-            ax.view_init(elev=max(-90, min(90, ax.elev)), azim=ax.azim, roll=0)
-
-    def _zoom(self, event):
-        """Mouse wheel zooms the 3D box in and out."""
-        if event.inaxes is not self.ax3d:
-            return
-        # matplotlib normalizes the aspect, so zoom must go through `zoom=`
-        factor = 1.1 if event.button == "up" else 0.9
-        self._zoom_level = min(2.0, max(0.5, self._zoom_level * factor))
-        self.ax3d.set_box_aspect(self._base_aspect, zoom=self._zoom_level)
-        self.canvas3d.draw_idle()
 
     # ---------- helpers
     def _t(self):
@@ -185,33 +135,10 @@ class VolumeRevolution(QWidget):
         self.ax2d = ax
 
         # 3D (surface drawn once here, not on every slider tick)
-        self.fig3d.clear()
-        ax3 = self.fig3d.add_subplot(111, projection="3d")
-        ax3.computed_zorder = False   # draw in zorder order so the slice is never hidden
-        ax3.view_init(elev=VIEWS["Default"][0], azim=VIEWS["Default"][1], roll=0)
-        theta = np.linspace(0, 2 * np.pi, N_THETA)
-        X, TH = np.meshgrid(x, theta)
-        for radius, color in ((R, "#4c8bf5"), (r, "#e8833a")):
-            if radius is r and not o["r"]:
-                continue  # disk: no inner surface
-            RAD = np.tile(radius, (N_THETA, 1))
-            ax3.plot_surface(X, RAD * np.cos(TH), RAD * np.sin(TH),
-                             color=color, alpha=0.3, linewidth=0, shade=True,
-                             rcount=N_THETA, ccount=N_X, zorder=1)
-        ax3.set_xlim(o["a"], o["b"])
-        ax3.set_ylim(-m, m)
-        ax3.set_zlim(-m, m)
-        self._base_aspect = (o["b"] - o["a"], 2 * m, 2 * m)
-        self._zoom_level = 1.0
-        ax3.set_box_aspect(self._base_aspect, zoom=1.0)
-        ax3.set_xlabel("x")
-        ax3.xaxis.set_major_locator(MaxNLocator(3))   # the x axis is short: avoid crowded ticks
-        self.ax3d = ax3
-
-        # Connected after the new axes so it runs after matplotlib's own drag handler.
-        if self._clamp_cid is not None:
-            self.canvas3d.mpl_disconnect(self._clamp_cid)
-        self._clamp_cid = self.canvas3d.mpl_connect("motion_notify_event", self._clamp_tilt)
+        self.ax3d = self.r3d.new_axes(o["a"], o["b"], m)
+        self.r3d.surface(x, R, "#4c8bf5")
+        if o["r"]:                                  # washer: inner surface too
+            self.r3d.surface(x, r, "#e8833a")
 
         # equation line (depends on option only)
         self.equation.set_latex(

@@ -5,8 +5,11 @@ from PySide6.QtWidgets import QWidget
 
 from app.widgets.derivative_definition import DerivativeDefinitionWidget
 from app.widgets.unit_circle import UnitCircleWidget
+from app.widgets.arc_length import ArcLength
 from app.widgets.area_plot import AreaPlot
+from app.widgets.f_fprime_F import FFPrimeF
 from app.widgets.integral_approx import IntegralApproxPlot
+from app.widgets.surface_area import SurfaceArea
 from app.widgets.volume_revolution import VolumeRevolution
 
 
@@ -41,7 +44,13 @@ GRAPHS = [
         factory=AreaPlot,
         lesson_id="ftc",
     ),
-    GraphEntry(id="f-fprime-F", title="f(x) vs f′(x) vs F(x)"),     # placeholder, no widget yet
+    GraphEntry(
+        id="f-fprime-F",
+        title="f(x) vs f′(x) vs F(x)",
+        hint="Drag the marker. The slope of each curve is the height of the one below it.",
+        factory=FFPrimeF,
+        lesson_id="ftc",
+    ),
     GraphEntry(
         id="volume-revolution",
         title="Volume of Revolution",
@@ -56,6 +65,22 @@ GRAPHS = [
         hint="Pick a method, then raise n. Watch the error bound shrink and the approximation close in on the exact value.",
         factory=IntegralApproxPlot,
         lesson_id="approximation",
+        level="calc2",
+    ),
+    GraphEntry(
+        id="arc-length",
+        title="Arc Length",
+        hint="Raise n and watch the chords' total length close in on the exact arc length.",
+        factory=ArcLength,
+        lesson_id="arc-length",
+        level="calc2",
+    ),
+    GraphEntry(
+        id="surface-area",
+        title="Surface Area",
+        hint="Each band turns into a frustum. Add more bands and their total closes in on the surface area.",
+        factory=SurfaceArea,
+        lesson_id="surface-area",
         level="calc2",
     ),
 
