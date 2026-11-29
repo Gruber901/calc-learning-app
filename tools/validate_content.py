@@ -9,7 +9,7 @@ import sys
 
 from matplotlib.mathtext import MathTextParser
 
-from app.content import LEVELS, ContentStore, iter_leaves
+from app.content import LEVELS, NON_CARD_SOURCES, ContentStore, iter_leaves
 from app.widgets import figures
 from app.widgets.math_cache import MATH_PATTERN
 
@@ -23,6 +23,10 @@ BLOCK_FIELDS = {                  # required fields for each lesson block type
     "figure": ["figure"],
 }
 TOPIC_FIELDS = ["id", "name", "category", "formula"]
+MIN_DISTRACTORS = 3               # quiz cards need this many hand-written wrong answers...
+NO_DISTRACTORS = {                # ...except these generic rules, which borrow from other cards
+    "int-constant-multiple", "int-sum-difference", "int-du", "int-power",
+}
 
 _parser = MathTextParser("path")
 
@@ -63,6 +67,10 @@ def validate(store=None, graphs=None):
         elif t.get("level") not in LEVELS:
             err(f"{where}: level {t.get('level')!r} must be one of {', '.join(LEVELS)}")
         wrong = t.get("distractors")
+        if (t.get("latex") and t.get("source") not in NON_CARD_SOURCES
+                and t.get("id") not in NO_DISTRACTORS
+                and len(wrong if isinstance(wrong, list) else []) < MIN_DISTRACTORS):
+            err(f"{where}: quiz card needs at least {MIN_DISTRACTORS} distractors")
         if wrong is not None:
             first = t.get("latex") if isinstance(t.get("latex"), str) else (t.get("latex") or [None])[0]
             if not (isinstance(wrong, list) and all(isinstance(d, str) and d for d in wrong)):

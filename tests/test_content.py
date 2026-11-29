@@ -18,7 +18,7 @@ def _write(path, data):
 def _small_store(tmp_path, lesson_blocks, topics=None, extra_files=None, group_level="calc1"):
     topics = topics or [{"id": "power", "name": "Power Rule", "category": "derivatives",
                          "level": "calc1", "formula": "d/dx x^n = n x^(n-1)", "latex": r"x^n",
-                         "related": []}]
+                         "distractors": [r"x^{n+1}", r"n x^n", r"x^{n-1}"], "related": []}]
     _write(tmp_path / "content" / "d.json", topics)
     _write(tmp_path / "lessons" / "outline.json",
            [{"title": "Group", "level": group_level,
@@ -101,3 +101,11 @@ def test_validator_checks_distractors(tmp_path):
     assert "same as the right answer" in joined
     assert "duplicate distractors" in joined
     assert "distractor doesn't parse" in joined
+
+
+def test_validator_requires_distractors_on_quiz_cards(tmp_path):
+    card = {"id": "power", "name": "Power Rule", "category": "derivatives", "level": "calc1",
+            "formula": "d/dx x^n", "latex": r"x^n", "distractors": [r"x^{n+1}"]}
+    exempt = dict(card, id="int-du", distractors=None)
+    errors, _ = validate(_small_store(tmp_path, [], topics=[card, exempt]), graphs=[])
+    assert errors == ["topic power (d.json): quiz card needs at least 3 distractors"]

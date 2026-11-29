@@ -4,7 +4,8 @@ import random
 from datetime import datetime, timedelta
 
 from app import quiz
-from app.content import store
+from app.content import NON_CARD_SOURCES, store
+from tools.validate_content import NO_DISTRACTORS
 
 NOW = datetime(2026, 11, 27, 12, 0)
 
@@ -31,7 +32,7 @@ def test_hand_written_distractors_come_first():
 
 
 def test_cards_without_distractors_borrow_from_their_unit_and_level():
-    card = store().topics_by_id["int-cos"]
+    card = store().topics_by_id["int-power"]
     assert "distractors" not in card
     q = quiz.card_question(card, quiz.quiz_cards(), rng=random.Random(0))
     same = {f"${quiz._first_line(t['latex'])}$" for t in quiz.quiz_cards()
@@ -48,7 +49,7 @@ def test_list_latex_cards_use_their_first_line():
 
 def test_every_hand_written_card_has_three_distractors():
     for t in store().topics:
-        if t["category"] == "derivatives" or t["source"] in ("techniques", "unit3_identities", "applications"):
+        if t.get("latex") and t["source"] not in NON_CARD_SOURCES and t["id"] not in NO_DISTRACTORS:
             assert len(t.get("distractors", [])) == 3, t["id"]
 
 
