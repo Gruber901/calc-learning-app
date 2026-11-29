@@ -4,15 +4,15 @@ Personal dev to-do and idea list. Not part of the app. Add ideas at the top of a
 move finished items to "Done" instead of deleting them.
 
 Plans A–E in `docs/plans/` are all done (Learn polish, search, difficulty + quiz,
-lessons, graphs). Plans F–H cover the open items; do them in order H → G → F (H and G done).
+lessons, graphs). Plans F–H (custom deck, lesson → graph links, integral distractors) are done too.
 
 ## Ideas / Backlog
-- [ ] Flashcards: add a "Custom" deck button next to Derivatives / Integrals / Trig / All. It opens a picker (checkbox list of every card, grouped by category, with select all/none per group) so the user chooses exactly which cards are included. Save the selection (QSettings) so the Custom deck keeps it between launches. Plan: `docs/plans/F-custom-deck.md`.
 
 ## Bugs / Polish
 (none open)
 
 ## Done
+- [x] Custom flashcard deck (`docs/plans/F-custom-deck.md`): a "Custom" deck button plus "Edit…", opening a picker (`app/widgets/deck_picker.py`) with category → unit → card checkboxes and All/None. Out-of-level cards are dimmed and locked but kept. Saved in QSettings `flashcards/custom`; an empty deck at the current level shows a message. Tests in `tests/test_custom_deck.py`.
 - [x] Lesson → graph links (`docs/plans/G-lesson-graph-links.md`): a "See it:" row under each lesson title for its graphs, plus an inline `graph` block (validator-checked). Inline links replace the "open the Graphs tab" sentences in basic-derivatives, ftc (Area Plot; f vs f′ vs F by FTC Part 1), approximation, trig-unit-circle and volumes. Back on a graph opened from a lesson returns to the lesson at the same scroll spot. Tests in `tests/test_links.py`.
 - [x] Integral distractors (`docs/plans/H-integral-distractors.md`): 3 hand-written wrong answers on the 12 specific cards in `integrals/rules.json` (same left side; common mistakes plus a sibling rule). The validator now requires 3 on every quiz card except the 4 generic rules in `NO_DISTRACTORS`.
 - [x] New graphs (`docs/plans/E-graphs.md`), each reviewed in the app before the next: f vs f′ vs F (calc1, FTC; three stacked plots with a draggable marker, tangents and height bars in matching colors), Arc Length (calc2; n chords vs the exact length), Surface Area (calc2; 2D profile + 3D surface with one highlighted frustum band). The shared 3D setup moved to `app/widgets/revolution3d.py` (Volume of Revolution uses it too). Math tests in `tests/test_arc_surface.py`. A separate "surface of revolution" graph was dropped: it overlaps Surface Area and Volume.

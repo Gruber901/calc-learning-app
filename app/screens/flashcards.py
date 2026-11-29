@@ -6,10 +6,12 @@ from PySide6.QtGui import QShortcut, QKeySequence
 import random
 
 from app.widgets.flip_card import FlipCard
+from app.widgets import deck_picker
 
-# (button label, value of "category" in the JSON; None = no filter)
+CUSTOM = "custom"         # the deck the user picks card by card (app/widgets/deck_picker.py)
+# (button label, value of "category" in the JSON; None = no filter; CUSTOM = picked cards)
 DECKS = [("Derivatives", "derivatives"), ("Integrals", "integrals"),
-         ("Trig", "trig"), ("All", None)]
+         ("Trig", "trig"), ("All", None), ("Custom", CUSTOM)]
 
 EXCLUDED_SOURCES = content.NON_CARD_SOURCES        # not used as flashcards
 
@@ -76,6 +78,12 @@ class FlashcardsScreen(QWidget):
             self.deck_group.addButton(b)
             b.clicked.connect(lambda _=False, k=key: self._select_category(k))
             deck_row.addWidget(b)
+        self.edit_btn = QPushButton("Edit…")
+        self.edit_btn.setObjectName("navBtn")
+        self.edit_btn.setFocusPolicy(Qt.NoFocus)
+        self.edit_btn.setVisible(False)                # only while Custom is selected
+        self.edit_btn.clicked.connect(self._edit_custom)
+        deck_row.addWidget(self.edit_btn)
         deck_row.addStretch()
 
         root = QVBoxLayout(self)
@@ -112,20 +120,44 @@ class FlashcardsScreen(QWidget):
 
     # --- session logic ---------------------------------------------------
     def _select_category(self, key):
+        if key == CUSTOM and deck_picker.load_selection() is None:
+            if not self._run_picker():                 # cancelled: back to the previous deck
+                self.deck_buttons[self._category].setChecked(True)
+                return
         self._category = key
         self._apply_category()
+
+    def _edit_custom(self):
+        if self._run_picker():
+            self._apply_category()
+
+    def _run_picker(self):
+        """Open the Custom deck picker; save and return True on OK."""
+        dlg = deck_picker.DeckPicker(self._all_topics, deck_picker.load_selection(), self)
+        if self._exec_dialog(dlg):
+            deck_picker.save_selection(dlg.selected())
+            return True
+        return False
+
+    def _exec_dialog(self, dlg):         # replaced in tests, which can't click a modal dialog
+        return dlg.exec()
 
     def _apply_category(self):
         """Start the chosen deck, keeping only cards in the user's level. Decks with no
         cards at this level are disabled (e.g. Derivatives at Calc 2)."""
         in_level = [t for t in self._all_topics if level.includes(t.get("level", "calc1"))]
         for key, btn in self.deck_buttons.items():
-            btn.setEnabled(key is None or any(t.get("category") == key for t in in_level))
+            btn.setEnabled(key in (None, CUSTOM) or any(t.get("category") == key for t in in_level))
         if not self.deck_buttons[self._category].isEnabled():
             self._category = None
             self.deck_buttons[None].setChecked(True)
-        self.start_session([t for t in in_level
-                            if self._category is None or t.get("category") == self._category])
+        self.edit_btn.setVisible(self._category == CUSTOM)
+        if self._category == CUSTOM:
+            picked = deck_picker.load_selection() or set()
+            self.start_session([t for t in in_level if t["id"] in picked])   # may be empty
+        else:
+            self.start_session([t for t in in_level
+                                if self._category is None or t.get("category") == self._category])
 
     def start_session(self, topics):
         self._topics = topics
@@ -140,7 +172,10 @@ class FlashcardsScreen(QWidget):
         self.back_btn.setEnabled(bool(self._history))    # only if there's something to undo
         self._revealed = False
         self._set_grading(False)               # unlocked when the card is flipped
-        if done:
+        if done and not self._topics:          # only Custom can be empty
+            self.card.set_card("No cards in your Custom deck at this level.\n"
+                               "Press Edit… to choose some.", "", "")
+        elif done:
             total = len(self._topics)
             first_try = total - len(self._missed)
             self.card.set_card(f"Deck done!\n{total} cards, {first_try} right the first time.",

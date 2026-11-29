@@ -146,6 +146,11 @@ QTreeView::item:disabled { color: $text_disabled; }
 #GraphCard[soon="true"]:hover { border-color: transparent; }
 #GraphTitle { font-size: 20px; font-weight: bold; margin-left: 12px; }
 QLabel#dialogHeading { font-size: 20px; font-weight: bold; }
+QTreeView#deckTree::indicator { width: 14px; height: 14px; border: 2px solid $text_muted; border-radius: 4px; background: $bg; }
+QTreeView#deckTree::indicator:checked { background: $accent_checked; border-color: $accent_checked; }
+QTreeView#deckTree::indicator:indeterminate { background: $secondary_hover; border-color: $accent_checked; }
+QTreeView#deckTree::indicator:disabled { border-color: $text_disabled; }
+QTreeView#deckTree::indicator:checked:disabled { background: $text_disabled; }
 
 /* Learn screen: light "paper" page */
 QScrollArea#lessonScroll { background-color: $paper; border: none; }
