@@ -5,7 +5,8 @@
   {"type": "example",
    "problem": "Use the limit definition to find the derivative of $f(x) = x^2$.",
    "solution": "$\\frac{f(x+h) - f(x)}{h} = \\frac{(x+h)^2 - x^2}{h} = \\frac{2xh + h^2}{h} = 2x + h$\nAs $h \\to 0$, this becomes $2x$. So $f'(x) = 2x$."},
-  {"type": "text", "text": "Doing that for every function is slow, so we use rules. Each rule below is a shortcut for the same limit. To see the limit in action, open the Graphs tab and try Definition of the Derivative: drag the right point toward the left one and watch the secant line turn into the tangent."},
+  {"type": "text", "text": "Doing that for every function is slow, so we use rules. Each rule below is a shortcut for the same limit. To see the limit in action, try Definition of the Derivative: drag the right point toward the left one and watch the secant line turn into the tangent."},
+  {"type": "graph", "id": "derivative-definition"},
 
   {"type": "heading", "text": "Part 1: Rules for single terms"},
   {"type": "text", "text": "These are the building blocks. Every derivative you take later is assembled from them."},

@@ -154,6 +154,7 @@ QScrollArea#lessonScroll { background-color: $paper; border: none; }
 #lessonPage QLabel, #lessonPage QRadioButton, #lessonPage QPushButton { font-size: ${lesson_px}px; }
 #lessonPage QLabel, #lessonPage QRadioButton { color: $paper_text; background-color: transparent; }
 #lessonPage QLabel#lessonTitle { font-size: 24px; font-weight: bold; }
+#lessonPage QLabel#graphLinks { font-size: 18px; }
 #lessonPage QLabel#topicName, #lessonPage QLabel#summaryTitle { font-size: 18px; font-weight: bold; }
 #lessonPage QRadioButton::indicator { width: 16px; height: 16px; border-radius: 9px; border: 2px solid $card_ink; background: $card; }
 #lessonPage QRadioButton::indicator:checked { background: $accent; border: 2px solid $card_ink; }

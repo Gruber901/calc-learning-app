@@ -94,6 +94,8 @@ class MainWindow(QMainWindow):
         home.screen_requested.connect(self.show_screen)
         home.lesson_requested.connect(self.open_learn_lesson)
         learn.lesson_shown.connect(self._remember_lesson)
+        learn.graph_requested.connect(self.open_graph_from_lesson)
+        self.screens["graphs"].lesson_back_requested.connect(lambda: self.show_screen("learn"))
         self.screens["flashcards"].info_requested.connect(self.open_learn)
         self.screens["graphs"].learn_requested.connect(self.open_learn_lesson)
         self.screens["quiz"].lesson_requested.connect(self.open_learn_lesson)
@@ -159,6 +161,12 @@ class MainWindow(QMainWindow):
     def open_learn_lesson(self, lesson_id):         # used by Home and Graphs (lesson ids)
         self.screens["learn"].show_lesson(lesson_id)
         self.show_screen("learn")
+
+    def open_graph_from_lesson(self, graph_id):
+        """A lesson's "See it" link. Back on the graph returns to the lesson, still scrolled
+        where it was (the lesson isn't redrawn)."""
+        self.show_screen("graphs")                   # builds the gallery on first view
+        self.screens["graphs"].open_graph(graph_id, return_to_lesson=True)
 
     def open_hit(self, hit):
         """Go to a search result (an app.search.SearchHit)."""

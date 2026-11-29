@@ -21,6 +21,7 @@ BLOCK_FIELDS = {                  # required fields for each lesson block type
     "question": ["prompt", "choices", "answer"],
     "example": ["problem", "solution"],
     "figure": ["figure"],
+    "graph": ["id"],
 }
 TOPIC_FIELDS = ["id", "name", "category", "formula"]
 MIN_DISTRACTORS = 3               # quiz cards need this many hand-written wrong answers...
@@ -43,6 +44,9 @@ def _bad_tex(tex):
 def validate(store=None, graphs=None):
     """Return (errors, notes). Errors are real mistakes; notes are just information."""
     store = store or ContentStore()
+    if graphs is None:
+        from app.graph_registry import GRAPHS as graphs
+    built_graphs = {g.id for g in graphs if g.factory}
     errors, notes = [], []
     err = errors.append
 
@@ -108,6 +112,8 @@ def validate(store=None, graphs=None):
             for tid in ids:
                 if tid not in store.topics_by_id:
                     err(f"{where} ({kind}): topic id '{tid}' doesn't exist")
+            if kind == "graph" and "id" in b and b["id"] not in built_graphs:
+                err(f"{where} (graph): graph id '{b['id']}' isn't a built graph in GRAPHS")
             if kind == "question" and "choices" in b and "answer" in b:
                 if not (isinstance(b["answer"], int) and 0 <= b["answer"] < len(b["choices"])):
                     err(f"{where} (question): answer {b['answer']!r} isn't a valid choice index")
@@ -142,8 +148,6 @@ def validate(store=None, graphs=None):
             notes.append(f"outline: '{leaf['title']}' ({leaf['lesson']}) is not written yet")
 
     # --- graphs ---
-    if graphs is None:
-        from app.graph_registry import GRAPHS as graphs
     for g in graphs:
         if g.lesson_id and g.lesson_id not in store.titles:
             err(f"graph {g.id}: lesson_id '{g.lesson_id}' isn't in outline.json")

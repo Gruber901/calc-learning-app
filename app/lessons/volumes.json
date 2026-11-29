@@ -1,6 +1,7 @@
 {"blocks": [
   {"type": "text", "text": "Integrals add up thin slices. For area the slices are thin rectangles; for volume they are thin slabs. If you know the area of every cross-section of a solid, integrating it gives the volume. The most common case is a solid of revolution: spin a flat region around a line and it sweeps out a solid whose cross-sections are circles."},
-  {"type": "text", "text": "Part 1 sets up volume by slicing. Part 2 is the disk method, Part 3 the washer method for solids with a hole, and Part 4 handles other axes of rotation. Part 5 joins this with improper integrals. The Volume of Revolution graph in the Graphs tab draws these solids in 3D and lets you turn them around."},
+  {"type": "text", "text": "Part 1 sets up volume by slicing. Part 2 is the disk method, Part 3 the washer method for solids with a hole, and Part 4 handles other axes of rotation. Part 5 joins this with improper integrals. The Volume of Revolution graph draws these solids in 3D and lets you turn them around."},
+  {"type": "graph", "id": "volume-revolution"},
   {"type": "heading", "text": "Part 1: Volume by slicing"},
   {"type": "text", "text": "Cut a solid perpendicular to the $x$-axis. The slice at position $x$ is a thin slab whose face has area $A(x)$ and whose thickness is $dx$, so its volume is $A(x)\\,dx$. Adding all the slabs from $a$ to $b$ is exactly an integral."},
   {"type": "topic", "id": "int-volume-slicing"},

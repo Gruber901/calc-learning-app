@@ -11,6 +11,7 @@ from app.widgets.example_block import ExampleBlock
 from app.widgets.figure_label import FigureLabel
 from app.widgets.grip_splitter import GripSplitter
 from app.widgets.layout import centered
+from app.graph_registry import GRAPHS
 from app.styles import PALETTE
 
 
@@ -29,12 +30,14 @@ def _link_html(html):
 
 class LearnScreen(QWidget):
     lesson_shown = Signal(str)      # a lesson id, every time a lesson is drawn
+    graph_requested = Signal(str)   # a graph id, from a "See it" link
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._topics = {t["id"]: t for t in load_all()}
         self._topic_lesson = topic_to_lesson()
         self._titles = {l["lesson"]: l["title"] for l in iter_leaves(load_outline())}
+        self._graphs = {g.id: g for g in GRAPHS if g.factory}   # placeholders have nothing to open
 
         self.sidebar = LessonSidebar()
         self.scroll = QScrollArea()
@@ -100,6 +103,9 @@ class LearnScreen(QWidget):
         page, col = self._new_page(self._titles.get(lesson_id, ""))
         anchors, counts = {}, {"question": 0, "example": 0}
         headings = []                                # heading widgets, for search jumps
+        graphs = [g for g in self._graphs.values() if g.lesson_id == lesson_id]
+        if graphs:
+            col.addWidget(self._graph_link("See it: ", graphs))
 
         for b in load_lesson(lesson_id)["blocks"]:
             kind = b["type"]
@@ -126,6 +132,10 @@ class LearnScreen(QWidget):
                 col.addWidget(ExampleBlock(b, counts["example"]))
             elif kind == "figure":
                 col.addWidget(FigureLabel(b["figure"], background=PALETTE["paper"]))
+            elif kind == "graph":
+                g = self._graphs.get(b["id"])
+                if g:
+                    col.addWidget(self._graph_link("▶ See it: ", [g]))
 
         col.addStretch()
         self.scroll.setWidget(page)                  # scroll area deletes the old page
@@ -175,6 +185,14 @@ class LearnScreen(QWidget):
             v.addWidget(name)
             v.addWidget(MathLabel(topic.get("formula", ""), topic.get("latex")))
         return box
+
+    def _graph_link(self, prefix, graphs):
+        """One line of links ("See it: A · B") that open graphs on the Graphs screen."""
+        links = " · ".join(f'<a href="{g.id}">{g.title}</a>' for g in graphs)
+        label = QLabel(_link_html(prefix + links))
+        label.setObjectName("graphLinks")             # styled in app/styles.py
+        label.linkActivated.connect(self.graph_requested)
+        return label
 
     def _jump_to(self, topic_id, anchors):
         if topic_id in anchors:

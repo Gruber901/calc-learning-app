@@ -83,3 +83,53 @@ def test_learn_more_opens_the_graphs_lesson(learn):
             graphs.detail.learn_btn.click()
             assert learn.current_lesson == g.lesson_id, g.id
             graphs.show_gallery()
+
+
+def test_inline_graph_blocks_point_to_built_graphs():
+    built = {g.id for g in GRAPHS if g.factory}
+    problems = [f"{lesson_id}: {b['id']}"
+                for lesson_id, data in store().lessons.items()
+                for b in data["blocks"] if b["type"] == "graph" and b["id"] not in built]
+    assert problems == []
+
+
+def _graph_link_labels(learn):
+    from PySide6.QtWidgets import QLabel
+    return [l for l in learn.scroll.widget().findChildren(QLabel) if l.objectName() == "graphLinks"]
+
+
+def test_lesson_with_graphs_shows_see_it_row(learn):
+    learn.show_lesson("ftc")
+    labels = _graph_link_labels(learn)
+    row = labels[0].text()                          # the auto row comes right after the title
+    assert "See it:" in row and 'href="area-plot"' in row and 'href="f-fprime-F"' in row
+    assert len(labels) == 3                         # plus the two inline blocks in FTC
+
+
+def test_lesson_without_graphs_has_no_row(learn):
+    with_graphs = {g.lesson_id for g in GRAPHS if g.factory}
+    lesson_id = next(l for l in store().lessons if l not in with_graphs
+                     and not any(b["type"] == "graph" for b in store().lesson(l)["blocks"]))
+    learn.show_lesson(lesson_id)
+    assert _graph_link_labels(learn) == []
+
+
+def test_see_it_link_opens_graph_and_back_returns_to_lesson(learn):
+    from app.main_window import MainWindow
+    win = MainWindow()
+    win.setAttribute(Qt.WA_DontShowOnScreen, True)
+    win.show()
+    learn, graphs = win.screens["learn"], win.screens["graphs"]
+    win.open_learn_lesson("ftc")
+    learn.graph_requested.emit("area-plot")
+    assert win.stack.currentWidget() is graphs
+    assert graphs.detail.entry.id == "area-plot"
+    graphs.detail.back_btn.click()
+    assert win.stack.currentWidget() is learn and learn.current_lesson == "ftc"
+    assert graphs.detail.live is None               # the graph was stopped
+
+    graphs.open_graph("area-plot")                  # from the gallery/search: Back stays in Graphs
+    win.show_screen("graphs")
+    graphs.detail.back_btn.click()
+    assert win.stack.currentWidget() is graphs and graphs.stack.currentIndex() == 0
+    win.close()

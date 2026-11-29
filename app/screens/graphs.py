@@ -109,10 +109,12 @@ class GraphDetail(QWidget):
 
 class GraphsScreen(QWidget):
     learn_requested = Signal(str)   # a lesson id
+    lesson_back_requested = Signal()  # Back on a graph opened from a lesson's "See it" link
 
     def __init__(self):
         super().__init__()
         self.entries = {e.id: e for e in GRAPHS}
+        self.return_to_lesson = False                 # Back goes to Learn instead of the gallery
         self.stack = QStackedWidget()
         self._gallery = None                          # built the first time the screen is shown
         self.stack.addWidget(QWidget())               # index 0: stand-in until then
@@ -123,7 +125,7 @@ class GraphsScreen(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.stack)
 
-        self.detail.back_requested.connect(self.show_gallery)
+        self.detail.back_requested.connect(self._on_back)
         self.detail.learn_requested.connect(self.learn_requested)
         QShortcut(QKeySequence(Qt.Key_Escape), self, activated=self._on_escape)
 
@@ -166,14 +168,23 @@ class GraphsScreen(QWidget):
         scroll.setWidget(centered(inner, GALLERY_MAX_W))
         return scroll
 
-    def open_graph(self, graph_id):
+    def open_graph(self, graph_id, return_to_lesson=False):
+        self.return_to_lesson = return_to_lesson
         self.detail.show_entry(self.entries[graph_id])
         self.stack.setCurrentIndex(1)
 
     def show_gallery(self):
+        self.return_to_lesson = False
         self.detail.clear()
         self.stack.setCurrentIndex(0)
 
+    def _on_back(self):
+        if self.return_to_lesson:
+            self.show_gallery()                       # stops the graph; the gallery waits underneath
+            self.lesson_back_requested.emit()
+        else:
+            self.show_gallery()
+
     def _on_escape(self):
         if self.stack.currentIndex() == 1:
-            self.show_gallery()
+            self._on_back()
