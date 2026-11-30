@@ -1,7 +1,7 @@
-"""Calc Learning App. Version and contact details live here so the About dialog and builds share them."""
+"""Calculus Practice. Version and contact details live here so the About dialog and builds share them."""
 __version__ = "0.1.0"
 
-APP_TITLE = "Calc Learning App"
+APP_TITLE = "Calculus Practice"
 AUTHOR = "Alex Gruber"
 REPO_URL = "https://github.com/Gruber901/calc-learning-app"
 

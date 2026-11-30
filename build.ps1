@@ -28,7 +28,7 @@ function Invoke-Step($what, [scriptblock]$cmd) {
 }
 
 $version = (python -c "import app; print(app.__version__)").Trim()
-Write-Host "Building Calc Learning App $version"
+Write-Host "Building Calculus Practice $version"
 
 $tag = "v$version"
 if ($Release) {                     # check before the long build, not after it
@@ -75,7 +75,7 @@ if ($Release) {
     Copy-Item $zip "dist\CalcLearningApp-win64.zip" -Force
     Invoke-Step "Publishing GitHub release $tag" {
         gh release create $tag "dist\CalcLearningApp-Setup.exe" "dist\CalcLearningApp-win64.zip" `
-            --title "Calc Learning App $version" --generate-notes
+            --title "Calculus Practice $version" --generate-notes
     }
 }
 

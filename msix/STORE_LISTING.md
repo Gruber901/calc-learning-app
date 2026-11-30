@@ -1,7 +1,7 @@
 # Microsoft Store listing: text to paste into Partner Center
 
 ## Product name
-Calc Learning App (or the name you reserved)
+Calculus Practice
 
 ## Category
 Education (subcategory: Study aids / Reference, whichever is offered)
@@ -10,7 +10,7 @@ Education (subcategory: Study aids / Reference, whichever is offered)
 Study Calc 1 and Calc 2 with short lessons, flashcards, quizzes and interactive graphs. Derivatives, integrals and integration techniques, sequences and series, and trig, all in one free app that works offline.
 
 ## Description
-Calc Learning App is a free study companion for calculus and trigonometry.
+Calculus Practice is a free study companion for calculus and trigonometry.
 
 LESSONS
 Short lessons on derivatives, integrals and integration techniques, sequences and series (convergence tests, power and Taylor series), and trig. Each has worked examples, graphs and practice questions with answers.

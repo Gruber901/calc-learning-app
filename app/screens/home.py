@@ -3,7 +3,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton,
                                QVBoxLayout, QWidget)
 
-from app import level
+from app import APP_TITLE, level
 
 # (screen key, title, description) for each section card
 SECTIONS = [
@@ -51,7 +51,7 @@ class HomeScreen(QWidget):
         super().__init__()
         self._lesson_id = None
 
-        title = QLabel("Calc Learning App")
+        title = QLabel(APP_TITLE)
         title.setObjectName("HomeTitle")
         intro = QLabel("Study derivatives, integrals, trig and series.")
         intro.setObjectName("HomeIntro")

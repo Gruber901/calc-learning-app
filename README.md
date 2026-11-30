@@ -1,4 +1,4 @@
-# Calc Learning App
+# Calculus Practice
 
 A desktop app for studying calculus and trigonometry, built with PySide6 (Qt) and matplotlib.
 
@@ -60,9 +60,10 @@ installs show no SmartScreen warning, with no certificate to buy.
 One-time setup:
 
 1. Register as an individual developer in [Partner Center](https://storedeveloper.microsoft.com) (free).
-2. Reserve the app name, then copy **Product identity** → `Package/Identity/Name`,
-   `Package/Identity/Publisher` and `Package/Properties/PublisherDisplayName` into
-   `msix/store_identity.json`. The values there now are placeholders for local testing.
+2. Reserve the app name ("Calculus Practice"), then copy **Product identity** →
+   `Package/Identity/Name`, `Package/Identity/Publisher` and
+   `Package/Properties/PublisherDisplayName` into `msix/store_identity.json` (done).
+   The package's display name in `msix/AppxManifest.xml` must match a reserved name.
 3. Fill in the listing from `msix/STORE_LISTING.md` (text, screenshots, privacy URL, age rating).
 
 Each version:
