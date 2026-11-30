@@ -1,14 +1,15 @@
-"""Keep tests away from the user's real settings and quiz history.
+"""Keep tests away from the user's real settings, quiz history and flashcards.
 
-The level (app/level.py) and the Custom flashcard deck are read from a throwaway .ini file and quiz history goes to a
-temp folder. Before each test both are reset: the level is unset (so it reads "both"
-and nothing is filtered), no Custom deck is saved, and there is no history.
+The level (app/level.py) and the Custom flashcard deck are read from a throwaway .ini
+file; quiz history and the user's own flashcards go to a temp folder. Before each test
+all of it is reset: the level is unset (so it reads "both" and nothing is filtered), no
+Custom deck is saved, and there is no history and no card of the user's own.
 Session-scoped, so module-scoped fixtures that build screens are covered too.
 """
 import pytest
 from PySide6.QtCore import QSettings
 
-from app import level, quiz
+from app import level, quiz, user_cards
 from app.widgets import deck_picker
 
 
@@ -20,6 +21,7 @@ def _isolated_files(tmp_path_factory):
         mp.setattr(level, "_settings", lambda: QSettings(ini, QSettings.IniFormat))
         mp.setattr(deck_picker, "_settings", lambda: QSettings(ini, QSettings.IniFormat))
         mp.setattr(quiz, "history_path", lambda: d / "quiz_history.json")
+        mp.setattr(user_cards, "cards_path", lambda: d / "user_cards.json")
         yield d
 
 
@@ -30,4 +32,5 @@ def fresh_state(_isolated_files):
     level._settings().remove(deck_picker.KEY)       # no saved Custom deck
     level._settings().sync()
     quiz.history_path().unlink(missing_ok=True)
+    user_cards.cards_path().unlink(missing_ok=True)
     yield _isolated_files

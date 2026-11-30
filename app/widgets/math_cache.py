@@ -76,3 +76,19 @@ def ensure_png(tex, fontsize=18, color="black", stroke=MATH_STROKE, dpi=DPI):
         tmp.write_bytes(data)
         os.replace(tmp, path)      # atomic: readers never see a half-written file
     return path
+
+
+_parser = None
+
+
+def bad_tex(tex):
+    """The parse error message if mathtext can't draw `tex`, else None."""
+    global _parser
+    if _parser is None:
+        from matplotlib.mathtext import MathTextParser
+        _parser = MathTextParser("path")
+    try:
+        _parser.parse(f"${tex}$")
+        return None
+    except Exception as e:                       # ValueError for syntax errors
+        return str(e).strip().splitlines()[-1] if str(e).strip() else type(e).__name__

@@ -4,6 +4,12 @@ from PySide6.QtWidgets import QWidget, QSizePolicy
 from app.styles import PALETTE
 from app.widgets.math_render import render_latex, DPI
 
+# Card text sizes (pt). Math images still shrink to fit the card.
+MATH_PT = 46        # math on the front and back
+FRONT_PT = 32       # plain-text front
+ANSWER_PT = 34      # plain-text answer
+NOTE_PT = 21        # the note under the answer
+
 
 class FlipCard(QWidget):
     flipped = Signal(bool)  # emitted when the animation ends; True = back showing
@@ -53,10 +59,14 @@ class FlipCard(QWidget):
         pix.setDevicePixelRatio(dpr)
         return pix
 
+    def _has_note(self):
+        return bool(self._explanation.strip())
+
     def _rebuild_pixmap(self):
         tw, full_h = self.width() - 88, self.height() - 88
-        self._front_pix = self._make_pix(self._name_latex, 40, tw, full_h)       # whole card
-        self._pix = self._make_pix(self._latex, 40, tw, full_h / 2)              # top half
+        self._front_pix = self._make_pix(self._name_latex, MATH_PT, tw, full_h)  # whole card
+        back_h = full_h / 2 if self._has_note() else full_h      # top half, or all of it
+        self._pix = self._make_pix(self._latex, MATH_PT, tw, back_h)
 
     def resizeEvent(self, e):
         self._rebuild_pixmap()
@@ -65,16 +75,19 @@ class FlipCard(QWidget):
     angle = Property(float, _get_angle, _set_angle)
 
     # --- public API (what flashcards.py will call) ------------------------
-    def set_card(self, front, formula, explanation, latex="", name_latex =""):
-        """Load a new card, snapped to the front with no animation."""
+    def set_card(self, front, formula, explanation, latex="", name_latex ="", show_back=False):
+        """Load a new card, snapped to the front (or the back) with no animation."""
         self._anim.stop()
         self._front, self._formula, self._explanation = front, formula, explanation
         self._latex = latex
         self._name_latex = name_latex
-        self._showing_back = False
-        self._angle = 0.0
+        self._showing_back = show_back
+        self._angle = 180.0 if show_back else 0.0
         self._rebuild_pixmap()
         self.update()
+
+    def showing_back(self):
+        return self._showing_back
 
     def flip(self):
         self._showing_back = not self._showing_back
@@ -121,20 +134,24 @@ class FlipCard(QWidget):
                 p.drawPixmap(QPointF(inner.center().x() - sz.width() / 2,
                                     inner.center().y() - sz.height() / 2), self._front_pix)
             else:
-                self._text(p, inner, self._front, 28, bold=True)
+                self._text(p, inner, self._front, FRONT_PT, bold=True)
         else:
-            half = inner.height() / 2
-            top = QRectF(inner.left(), inner.top(), inner.width(), half)
-            bottom = QRectF(inner.left(), inner.top() + half, inner.width(), half)
+            if self._has_note():                          # answer on top, note below
+                half = inner.height() / 2
+                top = QRectF(inner.left(), inner.top(), inner.width(), half)
+                bottom = QRectF(inner.left(), inner.top() + half, inner.width(), half)
+            else:                                         # no note: answer in the middle
+                top, bottom = inner, None
 
             if self._pix:
                 sz = self._pix.deviceIndependentSize()
                 p.drawPixmap(QPointF(top.center().x() - sz.width() / 2,
                                         top.center().y() - sz.height() / 2), self._pix)
             else:
-                self._text(p, top, self._formula, 30, bold=True)     # fallback
+                self._text(p, top, self._formula, ANSWER_PT, bold=True)     # fallback
 
-            self._text(p, bottom, self._explanation, 18)
+            if bottom is not None:
+                self._text(p, bottom, self._explanation, NOTE_PT)
 
     def _text(self, p, rect, text, size, bold=False):
         f = QFont(self.font())

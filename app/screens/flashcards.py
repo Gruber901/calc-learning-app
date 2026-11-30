@@ -1,7 +1,7 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout,
                                QPushButton, QLabel, QButtonGroup)
-from app import content, level
+from app import content, level, user_cards
 from PySide6.QtGui import QShortcut, QKeySequence
 import random
 
@@ -23,14 +23,16 @@ class FlashcardsScreen(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._all_topics = [t for t in content.load_all()
-                    if t.get("source") not in EXCLUDED_SOURCES]
+        self._builtin = [t for t in content.load_all()
+                         if t.get("source") not in EXCLUDED_SOURCES]
+        self._all_topics = self._builtin + user_cards.load()   # your own cards play in All and Custom
         self._category = None
         self._topics = []
         self._queue = []
         self._history = []              # (queue, missed) snapshots before each grade
         self._missed = set()            # ids graded Incorrect/Almost at least once this session
         self._revealed = False          # has the current card been flipped to its back yet?
+        self._cards_changed = False     # did the last picker add/edit/delete your own cards?
         self._build_ui()
         self._apply_category()
         level.notifier().changed.connect(lambda _lvl: self._apply_category())
@@ -123,21 +125,27 @@ class FlashcardsScreen(QWidget):
         if key == CUSTOM and deck_picker.load_selection() is None:
             if not self._run_picker():                 # cancelled: back to the previous deck
                 self.deck_buttons[self._category].setChecked(True)
+                if self._cards_changed:                # cards were added/edited before Cancel
+                    self._apply_category()
                 return
         self._category = key
         self._apply_category()
 
     def _edit_custom(self):
-        if self._run_picker():
+        if self._run_picker() or self._cards_changed:
             self._apply_category()
 
     def _run_picker(self):
-        """Open the Custom deck picker; save and return True on OK."""
-        dlg = deck_picker.DeckPicker(self._all_topics, deck_picker.load_selection(), self)
-        if self._exec_dialog(dlg):
+        """Open the Custom deck picker; save and return True on OK. Your own cards may
+        change in it even on Cancel, so they're reloaded either way (see _cards_changed)."""
+        dlg = deck_picker.DeckPicker(self._builtin, deck_picker.load_selection(), self)
+        ok = self._exec_dialog(dlg)
+        if ok:
             deck_picker.save_selection(dlg.selected())
-            return True
-        return False
+        mine = user_cards.load()
+        self._cards_changed = mine != [t for t in self._all_topics if user_cards.is_user_card(t)]
+        self._all_topics = self._builtin + mine
+        return bool(ok)
 
     def _exec_dialog(self, dlg):         # replaced in tests, which can't click a modal dialog
         return dlg.exec()
@@ -145,7 +153,8 @@ class FlashcardsScreen(QWidget):
     def _apply_category(self):
         """Start the chosen deck, keeping only cards in the user's level. Decks with no
         cards at this level are disabled (e.g. Derivatives at Calc 2)."""
-        in_level = [t for t in self._all_topics if level.includes(t.get("level", "calc1"))]
+        in_level = [t for t in self._all_topics
+                    if user_cards.is_user_card(t) or level.includes(t.get("level", "calc1"))]
         for key, btn in self.deck_buttons.items():
             btn.setEnabled(key in (None, CUSTOM) or any(t.get("category") == key for t in in_level))
         if not self.deck_buttons[self._category].isEnabled():
@@ -168,7 +177,7 @@ class FlashcardsScreen(QWidget):
 
     def _show_current(self):
         done = not self._queue
-        self.info_btn.setEnabled(not done)
+        self.info_btn.setEnabled(not done and not user_cards.is_user_card(self._queue[0]))  # no lesson
         self.back_btn.setEnabled(bool(self._history))    # only if there's something to undo
         self._revealed = False
         self._set_grading(False)               # unlocked when the card is flipped

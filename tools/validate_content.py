@@ -7,11 +7,9 @@ The same checks run as a test in tests/test_content.py.
 """
 import sys
 
-from matplotlib.mathtext import MathTextParser
-
 from app.content import LEVELS, NON_CARD_SOURCES, ContentStore, iter_leaves
 from app.widgets import figures
-from app.widgets.math_cache import MATH_PATTERN
+from app.widgets.math_cache import MATH_PATTERN, bad_tex as _bad_tex
 
 BLOCK_FIELDS = {                  # required fields for each lesson block type
     "text": ["text"],
@@ -28,18 +26,6 @@ MIN_DISTRACTORS = 3               # quiz cards need this many hand-written wrong
 NO_DISTRACTORS = {                # ...except these generic rules, which borrow from other cards
     "int-constant-multiple", "int-sum-difference", "int-du", "int-power",
 }
-
-_parser = MathTextParser("path")
-
-
-def _bad_tex(tex):
-    """The parse error message if mathtext can't draw `tex`, else None."""
-    try:
-        _parser.parse(f"${tex}$")
-        return None
-    except Exception as e:                       # ValueError for syntax errors
-        return str(e).strip().splitlines()[-1] if str(e).strip() else type(e).__name__
-
 
 def validate(store=None, graphs=None):
     """Return (errors, notes). Errors are real mistakes; notes are just information."""
