@@ -1,0 +1,111 @@
+/* Colors match the app's PALETTE in app/styles.py, so the page looks like the screenshots. */
+:root {
+  --bg: #1e1f29;
+  --surface: #2a2b38;
+  --nav-bg: #2b2f3a;
+  --text: #f0f0f5;
+  --text-muted: #b8bac8;
+  --accent: #3b6ea5;
+  --accent-hover: #4a85c5;
+  --accent-pressed: #2d5584;
+  --focus: #38bdf8;
+  --almost: #d68910;
+  --border: #3a3f4d;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.6 "Open Sans", "Segoe UI", system-ui, sans-serif;
+}
+
+a { color: var(--focus); }
+a:hover { color: #7dd3fc; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+h1, h2, h3 { line-height: 1.2; margin: 0; }
+h2 { font-size: 1.6rem; margin: 64px 0 24px; }
+h3 { font-size: 1.1rem; margin-bottom: 6px; }
+
+/* --- hero --- */
+.hero { background: var(--nav-bg); padding: 64px 0 56px; border-bottom: 1px solid var(--border); }
+.hero-inner { display: flex; gap: 32px; align-items: flex-start; }
+.app-icon { border-radius: 20px; flex: none; }
+h1 { font-size: 2.6rem; }
+.pitch { color: var(--text-muted); font-size: 1.2rem; max-width: 640px; margin: 12px 0 28px; }
+
+.btn-primary {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 1.15rem;
+  padding: 14px 30px;
+  border-radius: 8px;
+}
+.btn-primary:hover { background: var(--accent-hover); color: #fff; }
+.btn-primary:active { background: var(--accent-pressed); }
+.release { margin: 10px 0 0; color: var(--text-muted); font-size: 0.95rem; }
+.alt { margin: 4px 0 0; color: var(--text-muted); font-size: 0.95rem; }
+
+/* --- SmartScreen note --- */
+.note p {
+  margin: 40px 0 0;
+  padding: 16px 20px;
+  background: var(--surface);
+  border-left: 4px solid var(--almost);
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+.note strong { color: var(--text); }
+
+/* --- screenshots --- */
+.gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.gallery figure { margin: 0; }
+.gallery .wide { grid-column: 1 / -1; }
+.gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+.gallery a:hover img { border-color: var(--focus); }
+figcaption { color: var(--text-muted); font-size: 0.95rem; margin-top: 10px; }
+
+/* --- features --- */
+.features {
+  list-style: none; padding: 0; margin: 0;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+}
+.features li { background: var(--surface); border-radius: 10px; padding: 22px; }
+.features p { margin: 0; color: var(--text-muted); font-size: 0.97rem; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+.two-col p { color: var(--text-muted); }
+.plain { padding-left: 20px; color: var(--text-muted); }
+
+footer { margin-top: 80px; padding: 28px 0; background: var(--nav-bg); color: var(--text-muted); font-size: 0.9rem; }
+footer p { margin: 0; }
+
+/* --- phones and narrow windows --- */
+@media (max-width: 800px) {
+  .features { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  .hero { padding: 40px 0; }
+  .hero-inner { flex-direction: column; gap: 20px; }
+  .app-icon { width: 72px; height: 72px; }
+  h1 { font-size: 2rem; }
+  .btn-primary { display: block; text-align: center; }
+  .gallery, .features, .two-col { grid-template-columns: 1fr; }
+  .two-col { gap: 0; }
+}

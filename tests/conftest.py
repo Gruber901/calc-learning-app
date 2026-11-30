@@ -5,12 +5,31 @@ file; quiz history and the user's own flashcards go to a temp folder. Before eac
 all of it is reset: the level is unset (so it reads "both" and nothing is filtered), no
 Custom deck is saved, and there is no history and no card of the user's own.
 Session-scoped, so module-scoped fixtures that build screens are covered too.
+
+There is one QApplication for the whole run, held here. (Test files that call
+`QApplication.instance() or QApplication([])` get this one.) Leftover widgets are
+deleted at the end, while it's still alive: otherwise Python can destroy the app
+before the widgets at exit, and Qt aborts with 0xC0000409 after every test has passed.
 """
+import gc
+
 import pytest
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QCoreApplication, QEvent, QSettings
+from PySide6.QtWidgets import QApplication
 
 from app import level, quiz, user_cards
 from app.widgets import deck_picker
+
+_APP = QApplication.instance() or QApplication([])
+
+
+def pytest_sessionfinish(session, exitstatus):
+    for w in QApplication.topLevelWidgets():
+        w.close()
+        w.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+    QApplication.processEvents()
+    gc.collect()
 
 
 @pytest.fixture(scope="session", autouse=True)

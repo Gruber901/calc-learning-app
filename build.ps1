@@ -5,6 +5,12 @@
 # 3. PyInstaller  -> dist\CalcLearningApp\CalcLearningApp.exe
 # 4. zips it      -> dist\CalcLearningApp-<version>-win64.zip
 # 5. Inno Setup   -> dist\CalcLearningApp-Setup-<version>.exe   (skipped if not installed)
+#
+# .\build.ps1 -Release  also publishes the build as GitHub release v<version>, with
+# version-less copies of the installer and zip so the website's
+# /releases/latest/download/... links always point at the newest one. Needs the GitHub
+# CLI (gh) signed in.
+param([switch]$Release)
 
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
@@ -20,6 +26,18 @@ function Invoke-Step($what, [scriptblock]$cmd) {
 
 $version = (python -c "import app; print(app.__version__)").Trim()
 Write-Host "Building Calc Learning App $version"
+
+$tag = "v$version"
+if ($Release) {                     # check before the long build, not after it
+    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+        throw "-Release needs the GitHub CLI: winget install GitHub.cli, then gh auth login"
+    }
+    $ErrorActionPreference = "Continue"
+    gh release view $tag 2>&1 | Out-Null
+    $exists = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = "Stop"
+    if ($exists) { throw "Release $tag already exists. Bump __version__ in app\__init__.py first." }
+}
 
 Invoke-Step "Checking content" { python -m tools.validate_content }
 Invoke-Step "Running tests" { python -m pytest -q }
@@ -41,6 +59,17 @@ if ($iscc) {
     Invoke-Step "Building installer with Inno Setup" { & $iscc /Q "/DAppVersion=$version" installer.iss }
 } else {
     Write-Host "`nInno Setup not found: skipped the installer (the zip still works)." -ForegroundColor Yellow
+}
+
+if ($Release) {
+    $setup = "dist\CalcLearningApp-Setup-$version.exe"
+    if (-not (Test-Path $setup)) { throw "No installer to release: install Inno Setup 6 and build again." }
+    Copy-Item $setup "dist\CalcLearningApp-Setup.exe" -Force
+    Copy-Item $zip "dist\CalcLearningApp-win64.zip" -Force
+    Invoke-Step "Publishing GitHub release $tag" {
+        gh release create $tag "dist\CalcLearningApp-Setup.exe" "dist\CalcLearningApp-win64.zip" `
+            --title "Calc Learning App $version" --generate-notes
+    }
 }
 
 Write-Host "`nDone. Output in dist\:" -ForegroundColor Green

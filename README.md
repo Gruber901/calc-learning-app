@@ -5,9 +5,11 @@ A desktop app for studying calculus and trigonometry, built with PySide6 (Qt) an
 - **Learn:** short lessons with rendered math, worked examples, and practice questions.
 - **Flashcards:** derivative, integral, and trig rules to flip and grade yourself on (Space to flip, → for correct, ← to go back).
 - **Graphs:** interactive visuals such as the definition of the derivative, the unit circle, area under a curve, Riemann sums and Simpson's rule, and volumes of revolution.
-- **Quiz:** coming soon.
+- **Quiz:** mixed review by unit that focuses on the topics you miss.
 
 > Status: early development. Some lessons are still marked "coming soon".
+
+**Download:** <https://gruber901.github.io/calc-learning-app/> (Windows 10/11, 64-bit)
 
 ## Run from source
 
@@ -42,6 +44,30 @@ built app doesn't have to), and builds with PyInstaller. Everything lands in `di
 
 Bump `__version__` in `app/__init__.py` before building a new release. The installer
 upgrades an existing install in place.
+
+To publish a release, run `.\build.ps1 -Release`. It needs the
+[GitHub CLI](https://cli.github.com/) (`winget install GitHub.cli`, then `gh auth login`).
+After the build it creates GitHub release `v<version>` with the installer and zip
+uploaded as `CalcLearningApp-Setup.exe` and `CalcLearningApp-win64.zip`. These names
+have no version in them, so the website's download links always get the newest
+release. If that release already exists, it stops before building.
+
+## The website
+
+`site/` is the download page (plain HTML/CSS, no build step).
+`.github/workflows/pages.yml` publishes it to GitHub Pages on every push to `main` that
+changes it. The page reads the version and file sizes from the latest release.
+
+To refresh the screenshots after a UI change:
+
+```powershell
+python -m tools.screenshots
+```
+
+This opens the app at 1280×800 and saves five PNGs to `site/screenshots/`. Your real
+settings, quiz history and cards aren't touched. Commit the PNGs and push.
+
+One-time setup: make the repo public, then set **Settings > Pages > Source** to **GitHub Actions**.
 
 The installer isn't code-signed, so Windows SmartScreen shows "Windows protected your
 PC" the first time. Click **More info**, then **Run anyway**. Tell testers this up front.
