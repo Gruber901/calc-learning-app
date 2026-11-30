@@ -109,3 +109,11 @@ footer p { margin: 0; }
   .gallery, .features, .two-col { grid-template-columns: 1fr; }
   .two-col { gap: 0; }
 }
+
+/* --- text pages (privacy) --- */
+.prose { max-width: 760px; padding-top: 40px; }
+.prose h1 { font-size: 2.2rem; margin-top: 24px; }
+.prose h2 { font-size: 1.3rem; margin: 36px 0 12px; }
+.prose p, .prose li { color: var(--text-muted); }
+.prose strong { color: var(--text); }
+.updated { font-size: 0.9rem; }

@@ -1,0 +1,6 @@
+{
+  "_comment": "From Partner Center > your app > Product identity. msix/pack.ps1 puts these in the package.",
+  "Name": "AlexGruber.CalculusPractice",
+  "Publisher": "CN=37E88F5F-C33C-4709-B189-963EFE9E4EEF",
+  "PublisherDisplayName": "Alex Gruber"
+}

@@ -10,10 +10,13 @@ Run every command from the project root, because modules import as `app.…`.
 
 - Run one widget or screen on its own (some files have a `__main__` block): `python -m app.widgets.unit_circle`, `python -m app.widgets.area_plot`, `python -m app.widgets.flip_card`, `python -m app.widgets.deck_picker`, `python -m app.widgets.card_editor`, `python -m app.screens.flashcards`
 - Check all content (topic/lesson ids, question answers, mathtext that won't parse): `python -m tools.validate_content`
-- Build the Windows app and installer: `.\build.ps1` (validate, test, prerender math into `build\math_cache`, PyInstaller via `CalcLearningApp.spec`, zip, then Inno Setup via `installer.iss` if `iscc` is installed). Output goes to `dist\`. `.\build.ps1 -Release` also creates GitHub release `v<version>` through `gh`, with the version-less copies `CalcLearningApp-Setup.exe` and `CalcLearningApp-win64.zip` that the website links to.
+- Build the Windows app and installer: `.\build.ps1` (validate, test, prerender math into `build\math_cache`, PyInstaller via `CalcLearningApp.spec`, zip, then Inno Setup via `installer.iss` if `iscc` is installed). Output goes to `dist\`. `.\build.ps1 -Release` also creates GitHub release `v<version>` through `gh`, with the version-less copies `CalcLearningApp-Setup.exe` and `CalcLearningApp-win64.zip` that the website links to. `.\build.ps1 -Msix` also runs `msix\pack.ps1`, which builds the unsigned Microsoft Store package `dist\CalcLearningApp-<version>.msix` (the Store signs it).
+  - `msix/` holds what it needs: the `AppxManifest.xml` template, Partner Center identity in `store_identity.json` (placeholders until the Store name is reserved), tile images (`make_logos.py`) and `STORE_LISTING.md`.
+  - `pack.ps1` can run alone on an existing `dist\CalcLearningApp`.
+  - The package layout is left in `build\msix_layout` for `Add-AppxPackage -Register` testing.
 - Refresh the website screenshots: `python -m tools.screenshots` writes `site/screenshots/*.png`, with settings and user data isolated as in `tests/conftest.py`, including `MainWindow`'s own QSettings. `site/` is the GitHub Pages download page, deployed by `.github/workflows/pages.yml`.
 
-The content JSON is hand-edited and is the source of truth. There's no linter. The app logs to `%LOCALAPPDATA%\CalcLearningApp\app.log`.
+The content JSON is hand-edited and is the source of truth. There's no linter. The app logs to `%LOCALAPPDATA%\CalcLearningApp\app.log`. The MSIX-installed app writes it to `%LOCALAPPDATA%\Packages\<family>\LocalCache\Local\CalcLearningApp\` instead. MSIX shows the app a merged view: existing real AppData and HKCU data from a direct install is visible, and new writes stay private to the package.
 
 ## Architecture
 

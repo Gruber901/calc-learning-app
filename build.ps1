@@ -10,7 +10,10 @@
 # version-less copies of the installer and zip so the website's
 # /releases/latest/download/... links always point at the newest one. Needs the GitHub
 # CLI (gh) signed in.
-param([switch]$Release)
+#
+# .\build.ps1 -Msix  also packages the app as dist\CalcLearningApp-<version>.msix for the
+# Microsoft Store (see msix\pack.ps1). Needs the Windows SDK.
+param([switch]$Release, [switch]$Msix)
 
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
@@ -59,6 +62,10 @@ if ($iscc) {
     Invoke-Step "Building installer with Inno Setup" { & $iscc /Q "/DAppVersion=$version" installer.iss }
 } else {
     Write-Host "`nInno Setup not found: skipped the installer (the zip still works)." -ForegroundColor Yellow
+}
+
+if ($Msix) {
+    & "$PSScriptRoot\msix\pack.ps1" -Version $version
 }
 
 if ($Release) {

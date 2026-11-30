@@ -52,6 +52,50 @@ uploaded as `CalcLearningApp-Setup.exe` and `CalcLearningApp-win64.zip`. These n
 have no version in them, so the website's download links always get the newest
 release. If that release already exists, it stops before building.
 
+## Microsoft Store
+
+The Store build is an MSIX package. The Store signs it after certification, so Store
+installs show no SmartScreen warning, with no certificate to buy.
+
+One-time setup:
+
+1. Register as an individual developer in [Partner Center](https://storedeveloper.microsoft.com) (free).
+2. Reserve the app name, then copy **Product identity** → `Package/Identity/Name`,
+   `Package/Identity/Publisher` and `Package/Properties/PublisherDisplayName` into
+   `msix/store_identity.json`. The values there now are placeholders for local testing.
+3. Fill in the listing from `msix/STORE_LISTING.md` (text, screenshots, privacy URL, age rating).
+
+Each version:
+
+```powershell
+.\build.ps1 -Msix
+```
+
+This builds `dist\CalcLearningApp-<version>.msix` (the version becomes `X.Y.Z.0`) with
+`msix\pack.ps1`, which needs the Windows SDK (`makeappx`, `makepri`). To repackage an
+existing build without rebuilding, run `.\msix\pack.ps1`. Upload the `.msix` in a new
+Partner Center submission under **Packages**. Bump `__version__` first: the Store
+rejects a version it has already seen.
+
+To try the package locally, turn on Windows **Developer Mode**, then:
+
+```powershell
+Add-AppxPackage -Register build\msix_layout\AppxManifest.xml
+```
+
+Remove it again with `Get-AppxPackage *CalcLearningApp* | Remove-AppxPackage`.
+
+Packaged, the app sees a merged view of `%LOCALAPPDATA%\CalcLearningApp` and its HKCU
+settings. Anything already there from a direct-download install (your own cards, quiz
+history, level, Custom deck) shows through, so on a PC that has both, the Store copy
+starts with that data. New and changed files go to the package's private storage
+(`%LOCALAPPDATA%\Packages\<package family>\LocalCache\Local\CalcLearningApp`), so the
+direct-download copy doesn't see changes made in the Store copy. That private data is
+removed on uninstall. A student who only has the Store version starts fresh.
+
+The tile images in `msix/Assets/` come from `assets/icon.png`. After changing the icon,
+run `python msix/make_logos.py`.
+
 ## The website
 
 `site/` is the download page (plain HTML/CSS, no build step).
