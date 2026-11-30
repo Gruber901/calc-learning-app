@@ -60,6 +60,13 @@ Partner Center can use the package's logos. If it asks for a 1:1 app tile icon (
 ## Copyright
 © 2026 Alex Gruber
 
+## System requirements (Properties)
+- Minimum hardware: Memory **4 GB**.
+- Recommended hardware: Memory **8 GB**.
+- Leave the rest blank (no special graphics, camera, etc.).
+
+Measured Nov 2026: the app peaks at about 260 MB in use and about 690 MB reserved across all screens, including the 3D graph.
+
 ## Pricing and availability
 Free. All markets.
 
