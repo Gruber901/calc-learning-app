@@ -8,7 +8,7 @@ from app import level
 # (screen key, title, description) for each section card
 SECTIONS = [
     ("learn", "Learn", "Short lessons with worked examples and practice questions."),
-    ("flashcards", "Flashcards", "Flip through derivative, integral and trig rules and grade yourself."),
+    ("flashcards", "Flashcards", "Flip through derivative, integral, trig and series rules and grade yourself."),
     ("graphs", "Graphs", "Interactive visuals: tangent lines, the unit circle, area, Riemann sums."),
     ("quiz", "Quiz", "A mixed review quiz. Your results show which topics need work."),
 ]
@@ -53,7 +53,7 @@ class HomeScreen(QWidget):
 
         title = QLabel("Calc Learning App")
         title.setObjectName("HomeTitle")
-        intro = QLabel("Study derivatives, integrals and trig.")
+        intro = QLabel("Study derivatives, integrals, trig and series.")
         intro.setObjectName("HomeIntro")
 
         # level toggle: Calc 1 / Calc 2 / Both (app/level.py)

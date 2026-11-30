@@ -92,7 +92,7 @@ def test_sidebar_dims_and_sorts_out_of_level_units(qapp):
 
     level.set("calc2")
     tops = [(i.text(0), i.text(1)) for i in _top_items(sidebar)]
-    assert tops == [("Integrals", ""), ("Derivatives", "Calc 1"), ("Trig", "Calc 1")]
+    assert tops == [("Integrals", ""), ("Sequences & Series", ""), ("Derivatives", "Calc 1"), ("Trig", "Calc 1")]
     integrals = _top_items(sidebar)[0]
     assert [(integrals.child(i).text(0), integrals.child(i).text(1)) for i in (0, 1)] == \
         [("Integration Techniques", ""), ("Applications", "")]

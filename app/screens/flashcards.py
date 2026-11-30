@@ -11,7 +11,7 @@ from app.widgets import deck_picker
 CUSTOM = "custom"         # the deck the user picks card by card (app/widgets/deck_picker.py)
 # (button label, value of "category" in the JSON; None = no filter; CUSTOM = picked cards)
 DECKS = [("Derivatives", "derivatives"), ("Integrals", "integrals"),
-         ("Trig", "trig"), ("All", None), ("Custom", CUSTOM)]
+         ("Trig", "trig"), ("Series", "series"), ("All", None), ("Custom", CUSTOM)]
 
 EXCLUDED_SOURCES = content.NON_CARD_SOURCES        # not used as flashcards
 

@@ -24,7 +24,7 @@ from app.widgets.card_editor import CardEditor
 KEY = "flashcards/custom"
 MY_CARDS = "My cards"
 CATEGORIES = [("derivatives", "Derivatives"), ("integrals", "Integrals"), ("trig", "Trig"),
-              (user_cards.CATEGORY, MY_CARDS)]
+              ("series", "Series"), (user_cards.CATEGORY, MY_CARDS)]
 ID_ROLE = Qt.UserRole
 
 

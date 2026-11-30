@@ -65,3 +65,55 @@ def test_example_and_quiz_question_show_the_figure(tmp_path, monkeypatch):
     assert len(labels) == 1 and not labels[0].pixmap().isNull()
     with_fig = [q for q in lesson_questions() if q.figure]
     assert with_fig, "some lesson question should carry a figure"
+
+
+SEQ = {"kind": "sequence", "a": "n/(n+1)", "n": 15, "limit": 1}
+
+
+def test_sequence_specs():
+    assert figures.problems(SEQ) == []
+    assert figures.problems({"kind": "sequence", "a": "(-1)^n", "n": 12}) == []
+    assert figures.problems(dict(SEQ, a="n^3"))                   # not in SEQUENCES
+    assert figures.problems(dict(SEQ, n=2)) and figures.problems(dict(SEQ, n=41))
+    assert figures.problems(dict(SEQ, limit="1"))
+    assert figures.problems({"kind": "sequence", "a": "1/n", "n": 5, "limit_label": "L"})  # label needs a limit
+    assert figures.labels(dict(SEQ, limit_label="L = e")) == ["L = e"]
+
+
+def test_sequence_values():
+    import numpy as np
+    vals = figures.SEQUENCES["sqrt(2+a)"][0](np.arange(1, 6, dtype=float))
+    assert vals[0] == 1 and abs(vals[1] - 3 ** 0.5) < 1e-12 and all(np.diff(vals) > 0)
+
+
+def test_sequence_renders(tmp_path, monkeypatch):
+    monkeypatch.setenv("CALC_APP_CACHE_DIR", str(tmp_path))
+    for name in figures.SEQUENCES:
+        spec = {"kind": "sequence", "a": name, "n": 12, "limit": 0}
+        assert figures.ensure_png(spec).read_bytes()[:4] == b"\x89PNG"
+
+
+def test_partial_sums_specs_and_render(tmp_path, monkeypatch):
+    spec = {"kind": "partial-sums", "a": "1/2^n", "n": 8, "limit": 1}
+    assert figures.problems(spec) == []
+    assert figures.problems(dict(spec, a="n/(n+1)x"))
+    assert figures.problems(dict(spec, a="sin(n)/n"))           # a sequence, not a series
+    monkeypatch.setenv("CALC_APP_CACHE_DIR", str(tmp_path))
+    for name in figures.SERIES:
+        assert figures.ensure_png({"kind": "partial-sums", "a": name, "n": 10}).read_bytes()[:4] == b"\x89PNG"
+
+
+def test_taylor_specs_and_render(tmp_path, monkeypatch):
+    spec = {"kind": "taylor", "f": "1/(1-x)", "n": [2, 5, 10], "xmin": -1.5, "xmax": 1.5,
+            "ymin": -2, "ymax": 6, "interval": True}
+    assert figures.problems(spec) == []
+    assert figures.problems(dict(spec, f="tan(x)"))
+    assert figures.problems(dict(spec, a=1))                    # 1/(1-x) isn't defined there
+    assert figures.problems(dict(spec, n=[1, 2, 3, 4]))         # at most 3 degrees
+    assert figures.problems(dict(spec, n=16))
+    assert figures.problems(dict(spec, xmin=2))
+    assert figures.problems(dict(spec, a=-1.6))                 # center outside the picture
+    monkeypatch.setenv("CALC_APP_CACHE_DIR", str(tmp_path))
+    for name in ("e^x", "sin(x)", "cos(x)", "ln(1+x)", "arctan(x)"):
+        s = {"kind": "taylor", "f": name, "a": 0.5, "n": 3, "xmin": -0.9, "xmax": 3, "ymin": -3, "ymax": 3}
+        assert figures.ensure_png(s).read_bytes()[:4] == b"\x89PNG"

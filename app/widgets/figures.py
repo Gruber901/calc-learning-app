@@ -32,6 +32,20 @@ area             {"kind": "area", "f": "1/x^2", "a": 1, "b": 6, "to_infinity": "
     "both") runs it off the edge with a →∞ mark; b (or a) is then just where the picture
     stops. `asymptote`: x of a dashed vertical asymptote (needed when f blows up at a).
     `ymax`: cut the picture off at this height. `g`: a second function, dashed, for comparisons.
+
+sequence         {"kind": "sequence", "a": "n/(n+1)", "n": 15, "limit": 1}
+    Dots (n, aₙ) for n = 1..n. `a` is one of SEQUENCES. `limit`: a dashed horizontal line
+    at that height, labeled L = limit, or with `limit_label` (mathtext, e.g. "L = e").
+
+partial-sums     {"kind": "partial-sums", "a": "1/2^n", "n": 8, "limit": 1}
+    Bars for the terms aₙ and a line for the partial sums Sₙ, n = 1..n. `a` is one of
+    SERIES. `limit` / `limit_label` as for sequence (the label defaults to S = limit).
+
+taylor           {"kind": "taylor", "f": "1/(1-x)", "a": 0, "n": [2, 5, 10],
+                  "xmin": -1.5, "xmax": 1.5, "ymin": -2, "ymax": 6, "interval": true}
+    y = f(x) and its Taylor polynomials Pₙ about the center a (default 0) for one degree
+    or a list of up to 3 (0 to 15). `f` is one of series_math.FUNCTIONS. `interval`: mark
+    the interval of convergence (a − R, a + R) on the x-axis.
 """
 import hashlib
 import json
@@ -49,9 +63,10 @@ from matplotlib.patches import Arc, Circle, Polygon
 from matplotlib.ticker import FuncFormatter, MaxNLocator
 
 from app.styles import PALETTE
+from app.widgets import series_math
 from app.widgets.math_cache import BUNDLED_DIR, DPI, LESSON_TEXT, cache_dir
 
-FIGURE_VERSION = 14           # bump when the drawing code changes, to ignore old images
+FIGURE_VERSION = 21           # bump when the drawing code changes, to ignore old images
 FONT_SIZE = 17
 PANEL_INCHES = 2.6           # one panel unit at display size (BASE_DPI)
 CIRCLE_SCALE = 1.35          # unit circles are drawn this many panel units wide
@@ -64,9 +79,12 @@ KIND_KEYS = {
     "area": {"f", "a", "b", "g", "to_infinity", "asymptote", "ymax", "label_x"},
     "revolution": {"f", "g", "a", "b", "axis", "slice_x", "label_x", "band"},
     "arc": {"f", "a", "b", "segments", "triangle_x", "label_x", "pi_ticks"},
+    "sequence": {"a", "n", "limit", "limit_label"},
+    "partial-sums": {"a", "n", "limit", "limit_label"},
+    "taylor": {"f", "a", "n", "xmin", "xmax", "ymin", "ymax", "interval"},
 }
 KINDS = set(KIND_KEYS)
-MATH_KEYS = ("angle", "top_angle", "adj", "opp", "hyp", "point", "ref", "x_leg", "y_leg")
+MATH_KEYS = ("angle", "top_angle", "adj", "opp", "hyp", "point", "ref", "x_leg", "y_leg", "limit_label")
 GRAPH_FUNCTIONS = {"sin": np.sin, "cos": np.cos}
 # name -> (function, TeX, smallest x it is defined at)
 RIEMANN_FUNCTIONS = {
@@ -100,6 +118,39 @@ def _fn(name):
 
 def _known_fn(name):
     return _number(name) or name in RIEMANN_FUNCTIONS
+
+
+def _recursive_sqrt2(ns):
+    """a₁ = 1, aₙ₊₁ = √(2 + aₙ), for each n in ns."""
+    out, a = [], 1.0
+    for _ in range(int(max(ns))):
+        out.append(a)
+        a = math.sqrt(2 + a)
+    return np.array([out[int(n) - 1] for n in ns])
+
+
+# name -> (aₙ as a function of an array of n, TeX for "aₙ = ...")
+SEQUENCES = {
+    "1/n": (lambda n: 1 / n, "a_n = \\frac{1}{n}"),
+    "n/(n+1)": (lambda n: n / (n + 1), "a_n = \\frac{n}{n+1}"),
+    "(-1)^n": (lambda n: (-1.0) ** n, "a_n = (-1)^n"),
+    "(-1)^n/n": (lambda n: (-1.0) ** n / n, "a_n = \\frac{(-1)^n}{n}"),
+    "sin(n)/n": (lambda n: np.sin(n) / n, "a_n = \\frac{\\sin n}{n}"),
+    "0.8^n": (lambda n: 0.8 ** n, "a_n = (0.8)^n"),
+    "n^(1/n)": (lambda n: n ** (1 / n), "a_n = n^{1/n}"),
+    "(1+1/n)^n": (lambda n: (1 + 1 / n) ** n, "a_n = \\left(1 + \\frac{1}{n}\\right)^n"),
+    "ln(n)/n": (lambda n: np.log(n) / n, "a_n = \\frac{\\ln n}{n}"),
+    "sqrt(2+a)": (_recursive_sqrt2, "a_{n+1} = \\sqrt{2 + a_n},\\ a_1 = 1"),
+}
+# name -> (aₙ as a function of an array of n, TeX for the series), summed from n = 1
+SERIES = {
+    "1/2^n": (lambda n: 0.5 ** n, "\\sum_{n=1}^{\\infty} \\frac{1}{2^n}"),
+    "1/n": (lambda n: 1 / n, "\\sum_{n=1}^{\\infty} \\frac{1}{n}"),
+    "1/(n(n+1))": (lambda n: 1 / (n * (n + 1)), "\\sum_{n=1}^{\\infty} \\frac{1}{n(n+1)}"),
+    "(-1)^(n+1)": (lambda n: (-1.0) ** (n + 1), "\\sum_{n=1}^{\\infty} (-1)^{n+1}"),
+    "n/(n+1)": (lambda n: n / (n + 1), "\\sum_{n=1}^{\\infty} \\frac{n}{n+1}"),
+    "(-1)^(n+1)/n": (lambda n: (-1.0) ** (n + 1) / n, "\\sum_{n=1}^{\\infty} \\frac{(-1)^{n+1}}{n}"),
+}
 RIEMANN_METHODS = {"left": "L", "right": "R", "midpoint": "M", "trapezoid": "T", "simpson": "S"}
 
 
@@ -151,6 +202,26 @@ def problems(spec):
             out += _revolution_problems(p)
         elif kind == "arc":
             out += _arc_problems(p)
+        elif kind == "sequence":
+            out += _sequence_problems(p, SEQUENCES)
+        elif kind == "partial-sums":
+            out += _sequence_problems(p, SERIES)
+        elif kind == "taylor":
+            out += _taylor_problems(p)
+    return out
+
+
+def _sequence_problems(p, names):
+    out = []
+    if p.get("a") not in names:
+        out.append(f"figure a {p.get('a')!r} must be one of {', '.join(names)}")
+    n = p.get("n")
+    if not (isinstance(n, int) and not isinstance(n, bool) and 3 <= n <= 40):
+        out.append(f"figure n {n!r} must be a whole number from 3 to 40")
+    if "limit" in p and not _number(p["limit"]):
+        out.append(f"figure limit {p['limit']!r} must be a number")
+    if "limit_label" in p and "limit" not in p:
+        out.append("figure limit_label needs a limit")
     return out
 
 
@@ -709,10 +780,120 @@ def _draw_riemann(ax, p, color):
     _caption(ax, p, color, below=-0.18)
 
 
+def _n_axes(ax, p, color, count, values, default_label, caption_below=-0.18):
+    """Shared by sequence and partial-sums figures: whole-number x ticks, the dashed limit
+    line (if any), and axes that take in every value plus the limit and 0."""
+    other = PALETTE["figure_cos"]
+    limit = p.get("limit")
+    if limit is not None:
+        ax.axhline(limit, color=other, linewidth=1.6, linestyle="--", zorder=1)
+        label = p.get("limit_label") or f"{default_label} = {limit:g}"
+        ax.annotate(f"${label}$", xy=(count + 0.6, limit), xytext=(4, 3 if limit == 0 else 0),
+                    textcoords="offset points", color=other, fontsize=FONT_SIZE - 3, ha="left",
+                    va="bottom" if limit == 0 else "center")
+    known = list(values) + ([limit] if limit is not None else []) + [0]
+    lo, hi = min(known), max(known)
+    pad = 0.12 * ((hi - lo) or 1)
+    ticks = [float(v) for v in MaxNLocator(nbins=6, integer=True, steps=[1, 2, 5, 10]).tick_values(1, count)
+             if 1 <= v <= count]
+    ax.set_xticks(ticks, [f"${t:g}$" for t in ticks])
+    _function_axes(ax, color, 0.0, (0, count + 0.6), (lo - pad if lo < 0 else 0, hi + pad))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: "" if v == 0 else f"${v:g}$"))
+    ax.annotate("$n$", xy=(count + 0.6, 0), xytext=(4, -3), textcoords="offset points",   # below an L = 0 label
+                color=PALETTE["figure_axis"], fontsize=FONT_SIZE - 3, ha="left", va="top")
+    _caption(ax, p, color, below=caption_below)
+
+
+def _draw_sequence(ax, p, color):
+    fn, tex = SEQUENCES[p["a"]]
+    count = p["n"]
+    ns = np.arange(1, count + 1, dtype=float)
+    vals = fn(ns)
+    ax.plot(ns, vals, "o", color=PALETTE["figure_ray"], markersize=6, zorder=5)
+    _n_axes(ax, p, color, count, vals, "L")
+    ax.text(0.5, 1.06, f"${tex}$", transform=ax.transAxes, color=color,
+            fontsize=FONT_SIZE - 2, ha="center", va="bottom")
+
+
+def _draw_partial_sums(ax, p, color):
+    fn, tex = SERIES[p["a"]]
+    count = p["n"]
+    ns = np.arange(1, count + 1, dtype=float)
+    terms = fn(ns)
+    sums = np.cumsum(terms)
+    ax.bar(ns, terms, width=0.6, color=PALETTE["figure_fill"], edgecolor=PALETTE["figure_ray"],
+           linewidth=1, zorder=2, label="$a_n$")
+    ax.plot(ns, sums, "-o", color=PALETTE["figure_sin"], linewidth=2, markersize=5, zorder=5,
+            label="$S_n$")
+    _n_axes(ax, p, color, count, list(terms) + list(sums), "S", caption_below=-0.3)
+    # a one-row legend under the n ticks, where it can't cover any data
+    legend = ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=2, frameon=False,
+                       fontsize=FONT_SIZE - 3, handlelength=1.4, columnspacing=1.6, borderaxespad=0)
+    for text in legend.get_texts():
+        text.set_color(color)
+    ax.text(0.5, 1.06, f"${tex}$", transform=ax.transAxes, color=color,
+            fontsize=FONT_SIZE - 2, ha="center", va="bottom")
+
+
+def _taylor_problems(p):
+    out = []
+    name = p.get("f")
+    if name not in series_math.FUNCTIONS:
+        return [f"figure f {name!r} must be one of {', '.join(series_math.FUNCTIONS)}"]
+    a = p.get("a", 0)
+    if not _number(a) or not series_math.center_ok(name, a):
+        out.append(f"figure a {a!r} isn't a center where {name} is defined")
+    degrees = p.get("n") if isinstance(p.get("n"), list) else [p.get("n")]
+    if not (1 <= len(degrees) <= 3 and all(isinstance(d, int) and not isinstance(d, bool)
+                                            and 0 <= d <= 15 for d in degrees)):
+        out.append(f"figure n {p.get('n')!r} must be a whole number from 0 to 15, or a list of up to 3")
+    for lo, hi in (("xmin", "xmax"), ("ymin", "ymax")):
+        if not (_number(p.get(lo)) and _number(p.get(hi)) and p[lo] < p[hi]):
+            out.append(f"figure needs numbers {lo} < {hi}")
+    if _number(a) and _number(p.get("xmin")) and _number(p.get("xmax")) and not p["xmin"] < a < p["xmax"]:
+        out.append("figure center a must be between xmin and xmax")
+    return out
+
+
+def _draw_taylor(ax, p, color):
+    name = p["f"]
+    f, tex = series_math.FUNCTIONS[name][:2]
+    a = float(p.get("a", 0))
+    degrees = p["n"] if isinstance(p["n"], list) else [p["n"]]
+    x0, x1, y0, y1 = (float(p[k]) for k in ("xmin", "xmax", "ymin", "ymax"))
+    xs = np.linspace(x0, x1, 600)
+    with np.errstate(all="ignore"):
+        ys = f(xs)
+    ys = np.where(np.isfinite(ys) & (ys > y0 - (y1 - y0)) & (ys < y1 + (y1 - y0)), ys, np.nan)  # break at asymptotes
+    radius = series_math.radius(name, a)
+    if p.get("interval") and math.isfinite(radius):
+        lo, hi = a - radius, a + radius
+        ax.axvspan(max(lo, x0), min(hi, x1), color=PALETTE["figure_fill"], linewidth=0, zorder=0)
+        for edge in (lo, hi):
+            if x0 < edge < x1:
+                ax.axvline(edge, color=PALETTE["figure_axis"], linewidth=1, linestyle="--", zorder=1)
+    ax.plot(xs, ys, color=color, linewidth=2.6, label=f"$y = {tex}$", zorder=3)
+    styles = [PALETTE["figure_sin"], PALETTE["figure_cos"], PALETTE["correct"]]
+    for d, c in zip(degrees, styles):
+        ax.plot(xs, series_math.taylor_poly(name, a, d, xs), color=c, linewidth=1.8, linestyle="--",
+                label=f"$P_{{{d}}}$", zorder=4)
+    ax.plot([a], [float(f(np.array(a)))], "o", color=color, markersize=5, zorder=5)
+    ticks = [float(v) for v in MaxNLocator(nbins=6, steps=[1, 2, 2.5, 5, 10]).tick_values(x0, x1) if x0 <= v <= x1]
+    ax.set_xticks(ticks, ["" if t == 0 else f"${t:g}$" for t in ticks])
+    _function_axes(ax, color, 0.0 if x0 <= 0 <= x1 else x0, (x0, x1), (y0, y1))
+    # no label at the very bottom, where it would sit on the x tick labels
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: "" if v == 0 or v <= y0 else f"${v:g}$"))
+    legend = ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=len(degrees) + 1, frameon=False,
+                       fontsize=FONT_SIZE - 3, handlelength=1.4, columnspacing=1.4, borderaxespad=0)
+    for text in legend.get_texts():
+        text.set_color(color)
+    _caption(ax, p, color, below=-0.3)
+
+
 def _shape(p):
     """(width, height) in panel units."""
     kind = p.get("kind")
-    if kind in ("riemann", "area", "arc"):
+    if kind in ("riemann", "area", "arc", "sequence", "partial-sums", "taylor"):
         return 1.7, 1.0
     if kind == "revolution":
         return 1.7, 1.25
@@ -749,6 +930,12 @@ def render_png_bytes(spec, color=LESSON_TEXT, dpi=DPI, bg=None):
             _draw_revolution(ax, p, color)
         elif kind == "arc":
             _draw_arc(ax, p, color)
+        elif kind == "sequence":
+            _draw_sequence(ax, p, color)
+        elif kind == "partial-sums":
+            _draw_partial_sums(ax, p, color)
+        elif kind == "taylor":
+            _draw_taylor(ax, p, color)
         else:
             _draw_triangle(ax, p, color, tri_top)
     buf = BytesIO()
