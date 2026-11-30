@@ -5,26 +5,20 @@ move finished items to "Done" instead of deleting them.
 
 Plans A–E in `docs/plans/` are all done (Learn polish, search, difficulty + quiz,
 lessons, graphs). Plans F–I (custom deck, lesson → graph links, integral distractors,
-your own flashcards) are done too, and so is Plan J (Sequences & Series).
+your own flashcards) are done too, and so are Plan J (Sequences & Series) and Plan K
+(series graphs).
 
-Planned next, in build order: K Series graphs (`docs/plans/K-series-graphs.md`),
-L App tour (`docs/plans/L-app-tour.md`).
+Planned next: L App tour (`docs/plans/L-app-tour.md`).
 
 ## Ideas / Backlog
 - [ ] **Settings page:** a Settings screen (or dialog) for app preferences. First setting: font size (e.g. Small / Normal / Large), applied across the UI and lesson math (`app/styles.py` font sizes, `MathLabel`/math cache DPI), saved in QSettings.
 - [ ] **App tour:** a "Take a tour" button on the Home screen that walks a new user through the app step by step: Learn, Flashcards (including the Custom deck and your own cards), Quiz, Graphs, the search bar (Ctrl+K) and the Calc 1 / Calc 2 level setting.
-- [ ] **Series graphs** (each with `lesson_id` pointing at the matching lesson, so the "See it" links appear):
-  - **Sequence plot:** dots aₙ against n, with a dashed horizontal line at the limit and an ε-band slider showing the N after which every term stays inside the band.
-  - **Partial sums:** bars for the terms aₙ and a line for Sₙ. Pick geometric (try different r), harmonic, p-series or alternating, and watch Sₙ level off or keep climbing.
-  - **Integral test:** rectangles for aₙ drawn over the curve f(x), so the sum is visibly trapped between two integrals.
-  - **Taylor polynomial builder:** f(x) plus its degree-n Taylor polynomial around a draggable center a. An n slider (0–15) and a choice of eˣ, sin, cos, ln(1+x), 1/(1−x) and arctan. Shade where the error is under a tolerance.
-  - **Radius of convergence:** the partial sums of a power series for 1/(1−x) or ln(1+x), shown matching the function inside (−R, R) and blowing up outside it, with the interval marked on the x-axis.
-  - **Taylor error bound:** the actual error |f − Pₙ| against the Lagrange bound as n grows, on a log scale.
 
 ## Bugs / Polish
 (none open)
 
 ## Done
+- [x] Series graphs (`docs/plans/K-series-graphs.md`), each reviewed in the app: Partial Sums (terms on top, Sₙ below; geometric and p sliders), Integral Test (rectangles over and under the curve, the partial sum trapped between two integrals) and Taylor Polynomials (degree, draggable center, tolerance band, a ± R lines), each linked inline from its lesson. Sequence Limits (ε-band) and Radius of Convergence were built but hidden after review (`factory=None`, code kept); the Taylor error bound graph was skipped. Graph side panels now scroll in short windows (`layout.scrolling_panel`), gallery cards fit the whole thumbnail instead of cropping, auto-thumbnails render at 1100×750, and hand-made thumbnails go in `assets/thumbnails/<graph id>.png` (bundled by the spec; Unit Circle has one). Tests in `tests/test_series_graphs.py`.
 - [x] Sequences & Series unit (`docs/plans/J-series.md`), each lesson reviewed in the app before the next: a new calc2 top-level group with 11 lessons (sequences, series-basics; Convergence Tests: integral-test, comparison-tests, alternating-series, ratio-root-tests, absolute-conditional, which-test; Power & Taylor Series: power-series, taylor-series, using-taylor). Quiz units "Series" and "Convergence Tests". 52 cards in `app/content/series/` with distractors, and a new Series flashcard deck (Flashcards and the Custom deck picker). New lesson figure kinds `sequence`, `partial-sums` and `taylor`; Taylor coefficients and radii in `app/widgets/series_math.py` (no Qt, reused by Plan K). Tests in `tests/test_series_math.py` and `tests/test_figures.py`.
 - [x] Flashcards: a back with no note centers the answer on the whole card, and card text is about 15% bigger (sizes are `MATH_PT`, `FRONT_PT`, `ANSWER_PT`, `NOTE_PT` in `app/widgets/flip_card.py`).
 - [x] The search box no longer takes keyboard focus at launch or keeps it, which blocked the Flashcards arrows, Space and Enter. It takes focus only on a click or Ctrl+K, and clicking a screen or switching screens takes it back. Tests in `tests/test_focus.py`.

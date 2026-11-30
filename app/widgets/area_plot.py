@@ -10,6 +10,7 @@ from matplotlib.figure import Figure
 from fractions import Fraction
 from app.widgets.formula_view import FormulaView
 from app.widgets.functions import FUNCTIONS 
+from app.widgets.layout import scrolling_panel
 SCALE = 20                           # 1 tick = 1/20 = 0.05 (smaller step = smoother)
 X_MAX = 15                           # the view is 15 units wide
 X_MAX_TICKS = X_MAX * SCALE          # 300 ticks
@@ -47,7 +48,6 @@ class AreaPlot(QWidget):          # name kept so your imports don't break
         # --- layout ---
         # left column: everything that isn't the graph
         panel = QWidget()
-        panel.setFixedWidth(260)
         side = QVBoxLayout(panel)
         side.setContentsMargins(0, 0, 0, 0)
         side.addWidget(self.func_box)
@@ -58,7 +58,7 @@ class AreaPlot(QWidget):          # name kept so your imports don't break
 
         # top row: controls on the left, graph takes all remaining space
         top = QHBoxLayout()
-        top.addWidget(panel)
+        top.addWidget(scrolling_panel(panel, 260))
         top.addWidget(self.canvas, stretch=1)
 
         # whole widget: the top row, then the formula and readout across the bottom

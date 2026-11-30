@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QHBoxLayout, QLabel, QSl
                                QVBoxLayout, QWidget)
 
 from app.widgets.formula_view import FormulaView
+from app.widgets.layout import scrolling_panel
 
 # --- DATA START ---
 # f, d1 = the curve and its derivative; lo, hi = how far the a/b sliders reach;
@@ -92,7 +93,6 @@ class ArcLength(QWidget):
 
         # --- layout: controls left, plot right, formula and readout across the bottom
         panel = QWidget()
-        panel.setFixedWidth(260)
         side = QVBoxLayout(panel)
         side.setContentsMargins(0, 0, 0, 0)
         side.addWidget(self.curve_box)
@@ -104,7 +104,7 @@ class ArcLength(QWidget):
         side.addStretch()
 
         top = QHBoxLayout()
-        top.addWidget(panel)
+        top.addWidget(scrolling_panel(panel, 260))
         top.addStretch()
         top.addWidget(self.canvas, stretch=1)
         top.addStretch()

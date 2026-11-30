@@ -11,6 +11,10 @@ from app.widgets.f_fprime_F import FFPrimeF
 from app.widgets.integral_approx import IntegralApproxPlot
 from app.widgets.surface_area import SurfaceArea
 from app.widgets.volume_revolution import VolumeRevolution
+from app.widgets.partial_sums import PartialSums
+from app.widgets.integral_test import IntegralTest
+from app.widgets.taylor_builder import TaylorBuilder
+
 
 
 @dataclass
@@ -83,5 +87,44 @@ GRAPHS = [
         lesson_id="surface-area",
         level="calc2",
     ),
-
+    GraphEntry(
+        id="sequence-plot",
+        title="Sequence Limits",
+        hint="Shrink the band around the limit and watch N, the last term outside it, move right.",
+        factory=None,          # hidden: the ε-band version (SequencePlot) wasn't helpful; to be redesigned
+        lesson_id="sequences",
+        level="calc2",
+    ),
+    GraphEntry(
+        id="partial-sums",
+        title="Partial Sums",
+        hint="Pick a series and add terms one at a time. Does the running total level off or keep climbing?",
+        factory=PartialSums,
+        lesson_id="series-basics",
+        level="calc2",
+    ),
+    GraphEntry(
+        id="integral-test",
+        title="Integral Test",
+        hint="Rectangles for the terms over and under the curve trap the sum between two integrals.",
+        factory=IntegralTest,
+        lesson_id="integral-test",
+        level="calc2",
+    ),
+    GraphEntry(
+        id="taylor-builder",
+        title="Taylor Polynomials",
+        hint="Raise the degree and drag the center. The green band is where the polynomial matches the function.",
+        factory=TaylorBuilder,
+        lesson_id="taylor-series",
+        level="calc2",
+    ),
+    GraphEntry(
+        id="radius-convergence",
+        title="Radius of Convergence",
+        hint="Slide x in and out of the interval and watch the partial sums settle, blow up, or creep along at an endpoint.",
+        factory=None,          # hidden after review: not useful (RadiusConvergence in radius_convergence.py)
+        lesson_id="power-series",
+        level="calc2",
+    ),
 ]

@@ -8,6 +8,7 @@ datas = [
     ("assets/fonts", "assets/fonts"),
     ("assets/icon.ico", "assets"),
     ("assets/icon.png", "assets"),
+    ("assets/thumbnails", "assets/thumbnails"),   # hand-made Graphs gallery thumbnails
     ("build/math_cache", "math_cache"),      # prerendered lesson math (see build.ps1)
 ]
 

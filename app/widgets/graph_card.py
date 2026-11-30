@@ -3,8 +3,16 @@ from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
 
 
+def fit_rect(image_w, image_h, slot_w, slot_h):
+    """(x, y, w, h): the largest rectangle with the image's shape that fits in the slot,
+    centered. Nothing is cropped; leftover space is split evenly on both sides."""
+    scale = min(slot_w / image_w, slot_h / image_h)
+    w, h = round(image_w * scale), round(image_h * scale)
+    return (slot_w - w) // 2, (slot_h - h) // 2, w, h
+
+
 class _Thumb(QWidget):
-    """Fixed height, stretches in width, crops the image to fill."""
+    """Fixed height, stretches in width, shows the whole image scaled to fit."""
     def __init__(self, pixmap=None):
         super().__init__()
         self.pixmap = pixmap
@@ -17,16 +25,11 @@ class _Thumb(QWidget):
             p.setPen(Qt.gray)
             p.drawText(self.rect(), Qt.AlignCenter, "Coming soon")
             return
-
-        pw, ph = self.pixmap.width(), self.pixmap.height()      # source size (device px)
-        want = self.width() / self.height()                     # shape of the card slot
-        if pw / ph > want:                                      # image too wide: trim sides
-            sw, sh = int(ph * want), ph
-        else:                                                   # image too tall: trim top/bottom
-            sw, sh = pw, int(pw / want)
-
-        src = QRect((pw - sw) // 2, (ph - sh) // 2, sw, sh)     # centered crop
-        p.drawPixmap(self.rect(), self.pixmap, src)             # Qt maps src -> full widget
+        # size in logical pixels, so a high-DPI screenshot isn't drawn at double size
+        ratio = self.pixmap.devicePixelRatio() or 1
+        x, y, w, h = fit_rect(self.pixmap.width() / ratio, self.pixmap.height() / ratio,
+                              self.width(), self.height())
+        p.drawPixmap(QRect(x, y, w, h), self.pixmap)
 
 
 class GraphCard(QFrame):

@@ -14,6 +14,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QSlider,
                                QVBoxLayout, QWidget)
 from app.widgets.functions import FUNCTIONS
+from app.widgets.layout import scrolling_panel
 
 X_MAX = 2 * np.pi      # every function is drawn on 0 .. 2*pi
 STEP = 0.5             # a and b snap to multiples of this
@@ -149,7 +150,6 @@ class IntegralApproxPlot(QWidget):
         # --- layout ---
         # left column: everything that isn't the graph
         panel = QWidget()
-        panel.setFixedWidth(260)
         side = QVBoxLayout(panel)
         side.setContentsMargins(0, 0, 0, 0)
         side.addWidget(QLabel("Function"))
@@ -164,7 +164,7 @@ class IntegralApproxPlot(QWidget):
 
         # top row: controls on the left, graph takes all remaining space
         top = QHBoxLayout()
-        top.addWidget(panel)
+        top.addWidget(scrolling_panel(panel, 260))
         top.addWidget(self.canvas, stretch=1)
 
         # whole widget: top row, then the math panel and readout across the bottom

@@ -4,6 +4,7 @@
   {"type": "heading", "text": "Part 1: Where the coefficients come from"},
   {"type": "text", "text": "Suppose $f(x) = c_0 + c_1(x - a) + c_2(x - a)^2 + c_3(x - a)^3 + \\ldots$ Plug in $x = a$ and every term but the first is $0$: $c_0 = f(a)$. Differentiate once, $f'(x) = c_1 + 2c_2(x - a) + 3c_3(x - a)^2 + \\ldots$, and plug in $a$ again: $c_1 = f'(a)$. Once more: $f''(a) = 2c_2$, then $f'''(a) = 3\\cdot 2\\,c_3$. Each time, the power rule leaves a factorial in front, so $c_n = \\frac{f^{(n)}(a)}{n!}$."},
   {"type": "topic", "id": "taylor-formula"},
+  {"type": "graph", "id": "taylor-builder"},
   {"type": "text", "text": "So a function has at most one power series at each center, and the derivatives decide it. Cutting the series off after the $(x - a)^n$ term gives the Taylor polynomial $P_n(x)$. $P_0$ is the constant $f(a)$, $P_1$ is the tangent line, and each higher degree matches one more derivative at $a$. The most common center is $0$, which has its own name."},
   {"type": "topic", "id": "maclaurin-def"},
   {"type": "example", "problem": "Use the recipe to find $P_3$ for $f(x) = \\frac{1}{1 - x}$ at $a = 0$.", "solution": "$f = (1 - x)^{-1}$, $f' = (1 - x)^{-2}$, $f'' = 2(1 - x)^{-3}$, $f''' = 6(1 - x)^{-4}$.\nAt $0$: $1, 1, 2, 6$. Divide by $0!, 1!, 2!, 3!$: every coefficient is $1$.\n$P_3 = 1 + x + x^2 + x^3$, the start of the geometric series, as it must be: there is only one power series."},

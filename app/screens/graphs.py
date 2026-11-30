@@ -15,9 +15,9 @@ from app.paths import app_data_dir, resource_root
 from app.widgets.graph_card import GraphCard
 from app.widgets.layout import centered
 
-THUMB_DIR = resource_root() / "assets" / "thumbnails"   # hand-made overrides
-THUMB_SIZE = (640, 420)
-THUMB_VERSION = 1        # bump to throw away every cached thumbnail
+THUMB_DIR = resource_root() / "assets" / "thumbnails"   # hand-made overrides: <graph id>.png
+THUMB_SIZE = (1100, 750)  # lay the graph out at a normal window size before grabbing its plot
+THUMB_VERSION = 2        # bump to throw away every cached thumbnail
 GALLERY_MAX_W, DETAIL_MAX_W = 1000, 1200
 log = logging.getLogger(__name__)
 

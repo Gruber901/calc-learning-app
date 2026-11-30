@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QHBoxLayout, QLabel, QSl
 
 from app.widgets.formula_view import FormulaView
 from app.widgets.functions import FUNCTIONS
+from app.widgets.layout import scrolling_panel
 
 X_MIN, X_MAX = 0.0, 2 * np.pi
 MARKER_MIN = 0.05                    # the marker stops short of 0, where √x has no slope
@@ -79,7 +80,6 @@ class FFPrimeF(QWidget):
 
         # --- layout: controls left, plots right, formula across the bottom
         panel = QWidget()
-        panel.setFixedWidth(260)
         side = QVBoxLayout(panel)
         side.setContentsMargins(0, 0, 0, 0)
         side.addWidget(self.func_box)
@@ -94,7 +94,7 @@ class FFPrimeF(QWidget):
         side.addStretch()
 
         top = QHBoxLayout()
-        top.addWidget(panel)
+        top.addWidget(scrolling_panel(panel, 260))
         self.canvas.setMaximumWidth(CANVAS_MAX_W)
         top.addStretch()
         top.addWidget(self.canvas, stretch=1)
