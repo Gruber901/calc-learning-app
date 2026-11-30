@@ -36,6 +36,9 @@ class MainWindow(QMainWindow):
 
         # --- screens ---
         self.stack = QStackedWidget()
+        # Clicking anywhere on a screen moves focus here (Qt walks up to the first parent
+        # that takes click focus), so focus never stays stuck in the search box.
+        self.stack.setFocusPolicy(Qt.ClickFocus)
         self.screens = {
             "home": HomeScreen(),
             "learn": LearnScreen(),
@@ -138,6 +141,8 @@ class MainWindow(QMainWindow):
     def show_screen(self, key):
         self.stack.setCurrentWidget(self.screens[key])
         self.nav_buttons[key].setChecked(True)
+        if self.search_bar.hasFocus():           # nav tabs take no focus: hand it to the screen
+            self.stack.setFocus()
 
     def show_about(self):
         AboutFeedbackDialog(self.feedback, *self.where_am_i(), parent=self).exec()

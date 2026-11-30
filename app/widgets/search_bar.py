@@ -105,6 +105,9 @@ class SearchBar(QLineEdit):
         self.setPlaceholderText("Search  (Ctrl+K)")
         self.setClearButtonEnabled(True)
         self.setFixedWidth(280)
+        # Click (or Ctrl+K) only: with Tab focus Qt hands the box the focus at startup,
+        # since nearly everything else is NoFocus, and it then swallows the screens' keys.
+        self.setFocusPolicy(Qt.ClickFocus)
 
         self.popup = _ResultsPopup(self)
         self.popup.list.itemClicked.connect(self._choose_item)
