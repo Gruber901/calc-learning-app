@@ -19,25 +19,31 @@ FLASHCARDS
 Decks of derivative, integral, trig and series rules. Flip a card, then grade yourself: cards you miss come back sooner. Build a Custom deck, or write your own cards with math symbols.
 
 QUIZ
-Mixed review by unit. Your results show which topics need work, and the next quiz drills them.
+Mixed review by unit. Afterwards, go back over every answer with the right one shown. Your results show which topics need work, and the next quiz drills them.
 
 INTERACTIVE GRAPHS
-Move sliders and drag to explore the definition of the derivative, the unit circle, Riemann sums and Simpson's rule, arc length, and volumes and surfaces of revolution in 3D.
+Move sliders and drag to explore the definition of the derivative, the unit circle, Riemann sums and Simpson's rule, arc length, volumes and surfaces of revolution in 3D, and series: partial sums, the integral test and Taylor polynomials.
 
 CALC 1 OR CALC 2
-Pick your course and everything is filtered to match it. Press Ctrl+K to search for any lesson, rule or graph.
+Pick your course and everything is filtered to match it. Press Ctrl+K to search for any lesson, rule or graph. New here? A short guided tour shows you around.
 
 No account, no ads, no tracking. Works without an internet connection.
 
 ## What's new in this version
-First Microsoft Store release.
+- A new look
+- A guided tour of the app (Home > Take a tour)
+- Review your quiz answers after a quiz, and report a problem with a question right from the quiz
+- New series graphs: partial sums, the integral test and Taylor polynomials
+- Graph control panels scroll in small windows
 
 ## Product features (one per line, max 20)
 Lessons with worked examples and practice questions
 Flashcards for derivative, integral, trig and series rules
 Write your own flashcards with math
 Quizzes that focus on your weak topics
-Interactive graphs, including 3D solids of revolution
+Review your quiz answers
+Interactive graphs, including 3D solids of revolution and series
+Guided tour for new users
 Calc 1 / Calc 2 level filter
 Search everything with Ctrl+K
 Works offline

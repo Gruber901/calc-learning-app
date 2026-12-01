@@ -1,5 +1,5 @@
 """Calculus Practice. Version and contact details live here so the About dialog and builds share them."""
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 APP_TITLE = "Calculus Practice"
 AUTHOR = "Alex Gruber"
