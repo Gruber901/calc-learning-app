@@ -52,6 +52,10 @@ h1 { font-size: 2.6rem; }
 }
 .btn-primary:hover { background: var(--accent-hover); color: var(--on-accent); }
 .btn-primary:active { background: var(--accent-pressed); }
+.store-badge { display: inline-block; border-radius: 8px; }
+.store-badge img { display: block; width: 200px; height: auto; }
+.store-badge:hover img { filter: brightness(1.15); }
+.store-badge + .alt { margin-top: 14px; }
 .release { margin: 10px 0 0; color: var(--text-muted); font-size: 0.95rem; }
 .alt { margin: 4px 0 0; color: var(--text-muted); font-size: 0.95rem; }
 
