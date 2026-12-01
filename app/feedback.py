@@ -22,7 +22,8 @@ FIELDS = ("type", "message", "where", "contact")       # the answers typed in th
 # Type and Where are multiple-choice questions in the Google Form, so these must match
 # its option labels exactly (Google rejects any other value).
 TYPES = ("Bug", "New Feature", "Small Change", "Other")
-WHERE_CHOICES = {"home": "Home", "learn": "Learn", "flashcards": "Flashcard", "graphs": "Graphs"}
+WHERE_CHOICES = {"home": "Home", "learn": "Learn", "flashcards": "Flashcard", "quiz": "Quiz",
+                 "graphs": "Graphs"}
 TIMEOUT_MS = 15000
 
 log = logging.getLogger(__name__)
@@ -65,19 +66,39 @@ def build_payload(feedback, entries):
     return urlencode(data)
 
 
+def quiz_question_report(question, note, version, chosen=None):
+    """The feedback dict for a report sent from under a quiz question: the user's note
+    first, then what they don't see on screen (question id, unit, every choice, the
+    right answer and the one they had picked) so the report can be traced."""
+    def letter(i):
+        return "none" if i is None else f"{chr(65 + i)}. {question.choices[i]}"
+    lines = [note.strip(), "", "---",
+             f"Quiz question {question.id} ({question.unit}, {question.level})",
+             f"Question: {question.prompt}"]
+    lines += [f"{chr(65 + i)}. {c}" for i, c in enumerate(question.choices)]
+    lines += [f"Correct answer: {letter(question.answer)}",
+              f"User's answer: {letter(chosen)}",
+              f"v{version}"]
+    return {"type": "Bug", "message": "\n".join(lines)}
+
+
 # --- outbox: feedback waiting to be sent ---------------------------------------
-def outbox_path():
-    return app_data_dir() / "feedback_outbox.jsonl"
+FEEDBACK_OUTBOX = "feedback_outbox.jsonl"
+QUIZ_OUTBOX = "quiz_report_outbox.jsonl"      # quiz reports go to their own form, so their own outbox
 
 
-def save_to_outbox(feedback):
-    with outbox_path().open("a", encoding="utf-8") as f:
+def outbox_path(name=FEEDBACK_OUTBOX):
+    return app_data_dir() / name
+
+
+def save_to_outbox(feedback, name=FEEDBACK_OUTBOX):
+    with outbox_path(name).open("a", encoding="utf-8") as f:
         f.write(json.dumps(feedback, ensure_ascii=False) + "\n")
 
 
-def take_outbox():
+def take_outbox(name=FEEDBACK_OUTBOX):
     """Everything waiting in the outbox; the file is emptied (failed sends re-add themselves)."""
-    path = outbox_path()
+    path = outbox_path(name)
     if not path.exists():
         return []
     items = []
@@ -94,8 +115,9 @@ class FeedbackSender(QObject):
     """Posts feedback without freezing the window. `finished(ok, message)` after each send."""
     finished = Signal(bool, str)
 
-    def __init__(self, prefill_url=FEEDBACK_PREFILL_URL, parent=None):
+    def __init__(self, prefill_url=FEEDBACK_PREFILL_URL, parent=None, outbox=FEEDBACK_OUTBOX):
         super().__init__(parent)
+        self._outbox = outbox
         self._target = parse_prefill_url(prefill_url)
         self._net = QNetworkAccessManager(self)
         if prefill_url and not self._target:
@@ -109,7 +131,7 @@ class FeedbackSender(QObject):
         """Send one feedback dict. If it can't be sent it goes to the outbox.
         quiet=True (outbox retries) skips the finished signal."""
         if not self._target:
-            save_to_outbox(feedback)
+            save_to_outbox(feedback, self._outbox)
             if not quiet:
                 self.finished.emit(False, "Feedback sending isn't set up yet, so it was saved "
                                           "on this computer and will be sent once it is.")
@@ -130,7 +152,7 @@ class FeedbackSender(QObject):
         else:
             log.warning("Feedback not sent (%s, HTTP %s); kept in the outbox",
                         reply.errorString(), status)
-            save_to_outbox(feedback)
+            save_to_outbox(feedback, self._outbox)
             msg = ("Couldn't reach the feedback form (no internet?). It was saved and "
                    "will be sent automatically next time you open the app.")
         reply.deleteLater()
@@ -141,5 +163,5 @@ class FeedbackSender(QObject):
         """Send anything left over from earlier (called once at startup)."""
         if not self._target:
             return
-        for item in take_outbox():
+        for item in take_outbox(self._outbox):
             self.send(item, quiet=True)

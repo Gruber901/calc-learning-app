@@ -5,10 +5,10 @@ missed question with its feedback and a link to its lesson.
 """
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel,
-                               QProgressBar, QPushButton, QRadioButton, QScrollArea,
+                               QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QScrollArea,
                                QStackedWidget, QVBoxLayout, QWidget)
 
-from app import level, quiz
+from app import QUIZ_REPORT_PREFILL_URL, __version__, feedback, level, quiz
 from app.content import level_includes, store
 from app.widgets.figure_label import FigureLabel
 from app.widgets.layout import centered
@@ -71,6 +71,10 @@ class QuizScreen(QWidget):
         self.index = 0
         self.results = []
         self._units = []                # units the current quiz was built from
+        # "Report an error" under a question posts to its own Google Form (not About / Feedback)
+        self.report_sender = feedback.FeedbackSender(QUIZ_REPORT_PREFILL_URL, parent=self,
+                                                     outbox=feedback.QUIZ_OUTBOX)
+        self.report_sender.finished.connect(self._report_sent)
 
         self.stack = QStackedWidget()
         self.setup_page = self._build_setup()
@@ -101,7 +105,19 @@ class QuizScreen(QWidget):
         v.setSpacing(10)
         units_label = QLabel("Units")
         units_label.setObjectName("topicName")
-        v.addWidget(units_label)
+        units_row = QHBoxLayout()
+        units_row.setSpacing(16)
+        units_row.addWidget(units_label)
+        units_row.addSpacing(8)
+        self.all_units_btn = QPushButton("All")
+        self.no_units_btn = QPushButton("None")
+        for b, on in ((self.all_units_btn, True), (self.no_units_btn, False)):
+            b.setObjectName("quizLink")
+            b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda _=False, on=on: self._set_all_units(on))
+            units_row.addWidget(b)
+        units_row.addStretch(1)
+        v.addLayout(units_row)
         self.unit_box = QVBoxLayout()
         v.addLayout(self.unit_box)
         self.unit_checks = {}
@@ -170,6 +186,14 @@ class QuizScreen(QWidget):
         else:
             self.weak_note.setText("Questions on these come up twice as often: "
                                    + ", ".join(w.name for w in weak))
+        self._update_available()
+
+    def _set_all_units(self, on):
+        """Tick (or untick) every unit, then recount once."""
+        for cb in self.unit_checks.values():
+            cb.blockSignals(True)
+            cb.setChecked(on)
+            cb.blockSignals(False)
         self._update_available()
 
     def chosen_units(self):
@@ -245,6 +269,46 @@ class QuizScreen(QWidget):
         self.q_layout.setSpacing(8)
         page.col.addWidget(card)
 
+        # "Report an error or give feedback": opens a small note box right here; sending it
+        # adds the question, its answer and the user's pick (none of it shown) for the form
+        self.report_btn = QPushButton("Report an error or give feedback")
+        self.report_btn.setObjectName("reportLink")
+        self.report_btn.setCursor(Qt.PointingHandCursor)
+        self.report_btn.clicked.connect(self.open_report)
+        self.report_status = QLabel()
+        self.report_status.setObjectName("quizNote")
+        report_row = QHBoxLayout()
+        report_row.addWidget(self.report_btn)
+        report_row.addSpacing(12)
+        report_row.addWidget(self.report_status, 1)
+        page.col.addLayout(report_row)
+
+        self.report_box = QFrame()
+        self.report_box.setObjectName("reportBox")
+        rb = QVBoxLayout(self.report_box)
+        rb.setContentsMargins(12, 10, 12, 10)
+        rb.setSpacing(8)
+        self.report_text = QPlainTextEdit()
+        self.report_text.setPlaceholderText("What's wrong with this question, or how could it be better?")
+        self.report_text.setFixedHeight(90)
+        self.report_text.textChanged.connect(
+            lambda: self.report_send_btn.setEnabled(bool(self.report_text.toPlainText().strip())))
+        rb.addWidget(self.report_text)
+        rb_buttons = QHBoxLayout()
+        rb_buttons.addStretch(1)
+        cancel = QPushButton("Cancel")
+        cancel.setObjectName("reportCancel")
+        cancel.clicked.connect(self.close_report)
+        self.report_send_btn = QPushButton("Send")
+        self.report_send_btn.setObjectName("reportSend")
+        self.report_send_btn.setEnabled(False)
+        self.report_send_btn.clicked.connect(self.send_report)
+        rb_buttons.addWidget(cancel)
+        rb_buttons.addWidget(self.report_send_btn)
+        rb.addLayout(rb_buttons)
+        self.report_box.setVisible(False)
+        page.col.addWidget(self.report_box)
+
         nav = QHBoxLayout()
         self.back_btn = QPushButton("Back")
         self.back_btn.setObjectName("quizSecondary")
@@ -264,6 +328,8 @@ class QuizScreen(QWidget):
         n = len(self.questions)
         self.progress.setText(f"{self.index + 1} / {n}")
         self.unit_label.setText(q.unit)
+        self.close_report()
+        self.report_status.clear()
         _clear(self.q_layout)
         self.q_layout.addWidget(RichLabel(q.prompt))
         if q.figure:
@@ -300,6 +366,30 @@ class QuizScreen(QWidget):
             button.setChecked(True)
         for j, row in enumerate(self.choice_rows):
             _set_prop(row, "selected", j == i)
+
+    def open_report(self):
+        self.report_status.clear()
+        self.report_box.setVisible(True)
+        self.report_text.setFocus()
+
+    def close_report(self):
+        self.report_text.clear()
+        self.report_box.setVisible(False)
+
+    def send_report(self):
+        """Send the note with the current question's details (also used by tests)."""
+        note = self.report_text.toPlainText().strip()
+        if not note:
+            return
+        q = self.questions[self.index]
+        self.report_sender.send(feedback.quiz_question_report(
+            q, note, __version__, chosen=self.answers[self.index]))
+        self.close_report()
+        self.report_status.setText("Sending...")
+
+    def _report_sent(self, ok, message):
+        self.report_status.setText("Thanks! Your report was sent." if ok else
+                                   "Saved. It will be sent next time you're online.")
 
     def _go(self, step):
         self.index = max(0, min(len(self.questions) - 1, self.index + step))
@@ -365,16 +455,18 @@ class QuizScreen(QWidget):
 
         missed = self.missed()
         self.retake_btn.setEnabled(bool(missed))
-        heading = RichLabel("Missed questions" if missed else "No misses. Nice work!", fontsize=22)
+        heading = RichLabel("Review your answers" if missed else "No misses. Nice work!", fontsize=22)
         heading.setObjectName("lessonHeading")
         heading.setIndent(0)
         page.col.addLayout(buttons)
         page.col.addWidget(heading)
-        self.miss_cards = []
-        for q, a in missed:
-            card = self._miss_card(q, a)
-            self.miss_cards.append(card)
+        # every question in quiz order: green when right, red with the explanation when wrong
+        self.review_cards = []
+        for i, (q, a) in enumerate(zip(self.questions, self.answers)):
+            card = self._review_card(i, q, a)
+            self.review_cards.append(card)
             page.col.addWidget(card)
+        self.miss_cards = [c for c in self.review_cards if not c.correct]
         page.col.addStretch(1)
 
         self.stack.removeWidget(self.results_page)
@@ -382,34 +474,77 @@ class QuizScreen(QWidget):
         self.results_page = page
         self.stack.addWidget(page)
 
-    def _miss_card(self, q, answer):
+    def _review_card(self, index, q, answer):
+        """One question in the review: its choices with the right one in green and, if the
+        user picked another, theirs in red, then the explanation and lesson link."""
+        correct = answer == q.answer
         card = QFrame()
-        card.setObjectName("lessonCard")
+        card.setObjectName("reviewCard")
+        card.setProperty("result", "right" if correct else "wrong")
         v = QVBoxLayout(card)
         v.setContentsMargins(16, 14, 16, 14)
         v.setSpacing(6)
+
+        top = QHBoxLayout()
+        number = QLabel(f"Question {index + 1}")
+        number.setObjectName("quizNote")
+        verdict = QLabel("Correct" if correct else
+                         ("Not answered" if answer is None else "Incorrect"))
+        verdict.setObjectName("verdict")
+        verdict.setProperty("result", "right" if correct else "wrong")
+        top.addWidget(number)
+        top.addStretch(1)
+        top.addWidget(verdict)
+        v.addLayout(top)
+
         v.addWidget(RichLabel(q.prompt))
-        yours = q.choices[answer] if answer is not None else "no answer"
-        mine = RichLabel(f"Your answer: {yours}")
-        mine.setObjectName("missYours")
-        v.addWidget(mine)
-        v.addWidget(RichLabel(f"Correct: {q.choices[q.answer]}"))
-        if q.feedback:
-            box = QFrame()
-            box.setObjectName("feedback")
-            box.setProperty("state", "reveal")
-            b = QVBoxLayout(box)
-            b.setContentsMargins(10, 8, 10, 8)
-            b.addWidget(RichLabel(q.feedback))
-            v.addWidget(box)
-        if q.lesson_id and store().lesson_exists(q.lesson_id):
-            title = store().titles.get(q.lesson_id, q.lesson_id)
-            link = QPushButton(f"Open lesson: {title}")
-            link.setObjectName("quizLink")
-            link.setCursor(Qt.PointingHandCursor)
-            link.clicked.connect(lambda _=False, l=q.lesson_id: self.lesson_requested.emit(l))
-            v.addWidget(link, 0, Qt.AlignLeft)
-        card.lesson_id = q.lesson_id                    # read by tests
+        if q.figure:
+            v.addWidget(FigureLabel(q.figure))
+        for i, choice in enumerate(q.choices):
+            row = QWidget()
+            row.setObjectName("reviewChoice")
+            row.setAttribute(Qt.WA_StyledBackground, True)
+            if i == q.answer:
+                row.setProperty("state", "right")
+                mark = "✓"                          # check mark
+            elif i == answer:
+                row.setProperty("state", "wrong")
+                mark = "✗"                          # cross
+            else:
+                mark = ""
+            h = QHBoxLayout(row)
+            h.setContentsMargins(8, 4, 8, 4)
+            letter = QLabel(f"{chr(65 + i)}.")
+            letter.setMinimumWidth(28)
+            h.addWidget(letter)
+            h.addWidget(RichLabel(choice), 1)
+            tag = QLabel(mark + (" Your answer" if i == answer else ""))
+            tag.setObjectName("choiceTag")
+            h.addWidget(tag)
+            v.addWidget(row)
+
+        if not correct:
+            if answer is None:
+                mine = QLabel("You didn't answer this one.")
+                mine.setObjectName("missYours")
+                v.addWidget(mine)
+            if q.feedback:
+                box = QFrame()
+                box.setObjectName("feedback")
+                box.setProperty("state", "reveal")
+                b = QVBoxLayout(box)
+                b.setContentsMargins(10, 8, 10, 8)
+                b.addWidget(RichLabel(q.feedback))
+                v.addWidget(box)
+            if q.lesson_id and store().lesson_exists(q.lesson_id):
+                title = store().titles.get(q.lesson_id, q.lesson_id)
+                link = QPushButton(f"Open lesson: {title}")
+                link.setObjectName("quizLink")
+                link.setCursor(Qt.PointingHandCursor)
+                link.clicked.connect(lambda _=False, l=q.lesson_id: self.lesson_requested.emit(l))
+                v.addWidget(link, 0, Qt.AlignLeft)
+        card.correct = correct                          # read by tests
+        card.lesson_id = q.lesson_id
         return card
 
     def retake_missed(self):

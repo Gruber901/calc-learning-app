@@ -65,6 +65,7 @@ class AboutFeedbackDialog(QDialog):
                                 "saved on this computer for now.")
 
         self.send_btn = QPushButton("Send")
+        self.send_btn.setObjectName("primaryBtn")   # the main action (accent fill)
         self.send_btn.setEnabled(False)
         close_btn = QPushButton("Close")
         close_btn.setObjectName("navBtn")

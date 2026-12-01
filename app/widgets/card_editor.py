@@ -84,6 +84,7 @@ class CardEditor(QDialog):
 
         self.buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         self.save_btn = self.buttons.button(QDialogButtonBox.Save)
+        self.save_btn.setObjectName("primaryBtn")   # the main action (accent fill)
         col.addWidget(self.buttons)
 
         if card:

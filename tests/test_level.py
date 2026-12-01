@@ -125,6 +125,16 @@ def test_quiz_setup_checks_in_level_units(qapp, quiz_screen):
     assert quiz_screen._quiz_level(quiz_screen.chosen_units()) == "both"
 
 
+def test_quiz_setup_all_and_none_units(qapp, quiz_screen):
+    level.set("calc1")
+    quiz_screen.no_units_btn.click()
+    assert quiz_screen.chosen_units() == []
+    assert not quiz_screen.start_btn.isEnabled()
+    quiz_screen.all_units_btn.click()
+    assert set(quiz_screen.chosen_units()) == set(quiz_screen.unit_checks)
+    assert quiz_screen.start_btn.isEnabled()
+
+
 def test_full_quiz_setup_answer_results(qapp, quiz_screen):
     level.set("calc1")
     quiz_screen.length_buttons[5].setChecked(True)
@@ -170,3 +180,22 @@ def test_back_keeps_answers(qapp, quiz_screen):
     quiz_screen.next_btn.click()
     quiz_screen.back_btn.click()
     assert quiz_screen.index == 0 and quiz_screen.choice_group.checkedId() == 1
+
+
+def test_quiz_report_box_sends_note_with_question(qapp, quiz_screen):
+    sent = []
+    quiz_screen.report_sender.send = sent.append       # no network in tests
+    level.set("calc1")
+    quiz_screen.start()
+    quiz_screen.choose(0)
+    assert quiz_screen.report_box.isHidden()
+    quiz_screen.report_btn.click()
+    assert not quiz_screen.report_box.isHidden()
+    assert not quiz_screen.report_send_btn.isEnabled()  # nothing typed yet
+    quiz_screen.report_text.setPlainText("Typo in choice C")
+    quiz_screen.report_send_btn.click()
+    q = quiz_screen.questions[0]
+    assert len(sent) == 1
+    msg = sent[0]["message"]
+    assert msg.startswith("Typo in choice C") and q.id in msg and "User's answer: A." in msg
+    assert quiz_screen.report_box.isHidden() and quiz_screen.report_text.toPlainText() == ""

@@ -47,6 +47,7 @@ class QuestionBlock(QFrame):
             layout.addWidget(row)
 
         self.submit_btn = QPushButton("Submit")
+        self.submit_btn.setObjectName("primaryBtn")   # the main action (accent fill)
         self.submit_btn.setEnabled(False)
         layout.addWidget(self.submit_btn)
 

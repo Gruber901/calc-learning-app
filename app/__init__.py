@@ -12,3 +12,8 @@ FEEDBACK_PREFILL_URL = (
     "https://docs.google.com/forms/d/e/1FAIpQLSfmDr744JjQOM1ICgra452LvLUjMq2yqOltGeetira7Ti5kqA"
     "/viewform?usp=pp_url&entry.1012283457=TYPE&entry.1925332064=WHERE"
     "&entry.1834742546=MESSAGE&entry.248484953=CONTACT")
+
+# Where the quiz's "Report an error or give feedback" box sends to: a separate
+# Google Form's pre-filled link with MESSAGE typed as the answer. The user's note plus
+# the question's details go into that answer. Empty = reports stay in an outbox file.
+QUIZ_REPORT_PREFILL_URL = "https://docs.google.com/forms/d/e/1FAIpQLScW8H4gbWlgY0pRfZWNKyLJo6YL1WmwZI2YK2pyF4Sv3U-fUw/viewform?usp=pp_url&entry.1739302279=message"

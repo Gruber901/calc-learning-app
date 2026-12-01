@@ -17,7 +17,7 @@ import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, QSettings
 from PySide6.QtWidgets import QApplication
 
-from app import level, quiz, user_cards
+from app import feedback, level, quiz, user_cards
 from app.widgets import deck_picker
 
 _APP = QApplication.instance() or QApplication([])
@@ -41,6 +41,7 @@ def _isolated_files(tmp_path_factory):
         mp.setattr(deck_picker, "_settings", lambda: QSettings(ini, QSettings.IniFormat))
         mp.setattr(quiz, "history_path", lambda: d / "quiz_history.json")
         mp.setattr(user_cards, "cards_path", lambda: d / "user_cards.json")
+        mp.setattr(feedback, "app_data_dir", lambda: d)         # feedback outboxes
         yield d
 
 

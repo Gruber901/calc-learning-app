@@ -119,3 +119,24 @@ def test_failed_send_goes_to_outbox(qapp):
     ok, msg = _wait_for(sender.finished)
     assert not ok and "saved" in msg
     assert [i["message"] for i in fb.take_outbox()] == ["offline note"]
+
+
+def test_quiz_question_report_adds_hidden_details():
+    from app.quiz import Question
+    q = Question(id="limits#2", unit="Derivatives", level="calc1",
+                 prompt=r"What is $\lim x$?", choices=("0", "1"), answer=1)
+    msg = fb.quiz_question_report(q, "  B looks wrong  ", "9.9", chosen=0)["message"]
+    assert msg.startswith("B looks wrong\n")            # the user's note comes first
+    assert "limits#2" in msg and "Derivatives" in msg and r"What is $\lim x$?" in msg
+    assert "Correct answer: B. 1" in msg and "User's answer: A. 0" in msg and "v9.9" in msg
+    assert "User's answer: none" in fb.quiz_question_report(q, "x", "9.9")["message"]
+
+
+def test_senders_keep_separate_outboxes(qapp):
+    general = fb.FeedbackSender(prefill_url="")
+    quiz_reports = fb.FeedbackSender(prefill_url="", outbox=fb.QUIZ_OUTBOX)
+    _KEEP.extend([general, quiz_reports])
+    general.send({"message": "about"})
+    quiz_reports.send({"message": "quiz"})
+    assert [i["message"] for i in fb.take_outbox()] == ["about"]
+    assert [i["message"] for i in fb.take_outbox(fb.QUIZ_OUTBOX)] == ["quiz"]

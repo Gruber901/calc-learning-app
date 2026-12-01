@@ -215,6 +215,7 @@ class _Bubble(QFrame):
         self.skip_btn = QPushButton("Skip")
         self.back_btn = QPushButton("Back")
         self.next_btn = QPushButton("Next")
+        self.next_btn.setObjectName("primaryBtn")   # the main action (accent fill)
         self.skip_btn.setObjectName("tourSkip")
         self.back_btn.setObjectName("navBtn")
         row.addWidget(self.count)

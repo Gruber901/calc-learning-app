@@ -18,6 +18,7 @@ class ExampleBlock(QFrame):
             self._layout.addWidget(FigureLabel(data["figure"]))
 
         self.toggle_btn = QPushButton("Show solution")
+        self.toggle_btn.setObjectName("primaryBtn")   # the main action (accent fill)
         self.toggle_btn.setCheckable(True)
         self._layout.addWidget(self.toggle_btn)
 

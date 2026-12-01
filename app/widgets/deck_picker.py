@@ -100,6 +100,7 @@ class DeckPicker(QDialog):
 
         self.buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         self.ok_btn = self.buttons.button(QDialogButtonBox.Ok)
+        self.ok_btn.setObjectName("primaryBtn")   # the main action (accent fill)
         col.addWidget(self.buttons)
 
         self._builtin = [c for c in cards if not user_cards.is_user_card(c)]

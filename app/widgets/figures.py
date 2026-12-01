@@ -66,7 +66,7 @@ from app.styles import PALETTE
 from app.widgets import series_math
 from app.widgets.math_cache import BUNDLED_DIR, DPI, LESSON_TEXT, cache_dir
 
-FIGURE_VERSION = 21           # bump when the drawing code changes, to ignore old images
+FIGURE_VERSION = 22           # bump when the drawing code changes, to ignore old images
 FONT_SIZE = 17
 PANEL_INCHES = 2.6           # one panel unit at display size (BASE_DPI)
 CIRCLE_SCALE = 1.35          # unit circles are drawn this many panel units wide

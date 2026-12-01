@@ -53,8 +53,8 @@ class MainWindow(QMainWindow):
 
         # --- top navigation: one checked button = the current screen ---
         nav_bar = QHBoxLayout()
-        nav_bar.setContentsMargins(12, 12, 12, 12)
-        nav_bar.setSpacing(25)
+        nav_bar.setContentsMargins(20, 8, 20, 0)   # no bottom margin: the tab underline sits on the bar's edge
+        nav_bar.setSpacing(28)
         self.nav_group = QButtonGroup(self)          # exclusive by default
         self.nav_buttons = {}
         for key, label in NAV:
@@ -72,7 +72,7 @@ class MainWindow(QMainWindow):
         nav_bar.addWidget(self.search_bar)
         QShortcut(QKeySequence("Ctrl+K"), self, activated=self.search_bar.focus_search)
         about_btn = QPushButton("About / Feedback")
-        about_btn.setObjectName("navTab")
+        about_btn.setObjectName("navLink")
         about_btn.setFocusPolicy(Qt.NoFocus)
         about_btn.clicked.connect(self.show_about)
         nav_bar.addWidget(about_btn)
@@ -115,6 +115,7 @@ class MainWindow(QMainWindow):
         # feedback: anything that couldn't be sent last time goes out now
         self.feedback = FeedbackSender(parent=self)
         self.feedback.retry_outbox()
+        self.screens["quiz"].report_sender.retry_outbox()   # quiz reports have their own form
 
     # --- remembered between launches: window size/position and the open screen ---
     def _restore_state(self):
