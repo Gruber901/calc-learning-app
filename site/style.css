@@ -56,13 +56,13 @@ h1 { font-size: 2.6rem; }
 .store-badge {
   display: inline-block;
   border-radius: 10px;
-  box-shadow: 0 0 0 3px var(--accent), 0 8px 28px rgba(106, 171, 255, 0.35);
+  box-shadow: 0 6px 24px rgba(106, 171, 255, 0.28);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-.store-badge img { display: block; width: 250px; height: auto; border-radius: 10px; }
+.store-badge img { display: block; width: 290px; max-width: 100%; height: auto; border-radius: 10px; }
 .store-badge:hover {
   transform: translateY(-2px);
-  box-shadow: 0 0 0 3px var(--accent-hover), 0 12px 36px rgba(106, 171, 255, 0.5);
+  box-shadow: 0 10px 32px rgba(106, 171, 255, 0.42);
 }
 .store-badge:active { transform: translateY(0); }
 .store-perks { margin: 0; color: var(--text-muted); font-size: 0.95rem; line-height: 1.4; }
