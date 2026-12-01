@@ -86,7 +86,7 @@ Free. All markets.
 Expected rating: Everyone / 3+.
 
 ## Submission options: notes for certification
-"This is a Python (PySide6/Qt) desktop app packaged with PyInstaller. It needs runFullTrust because it's a classic Win32 desktop app. Internet is only used when the user sends feedback from About / Feedback. No sign-in is needed to test."
+"This is a Python (PySide6/Qt) desktop app packaged with PyInstaller. It needs runFullTrust because it's a classic Win32 desktop app. Internet is only used when the user sends feedback from About / Feedback or reports a problem with a quiz question. No sign-in is needed to test."
 
 ## Restricted capability justification (runFullTrust)
 "Classic Win32 desktop app (Python/Qt, packaged with PyInstaller) converted to MSIX; it runs as a full-trust desktop process."
