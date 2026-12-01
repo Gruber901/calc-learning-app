@@ -46,6 +46,7 @@ class HomeScreen(QWidget):
     screen_requested = Signal(str)       # a screen key, e.g. "flashcards"
     lesson_requested = Signal(str)       # a lesson id, for the Continue button
     weak_quiz_requested = Signal()       # "Quiz these" on the weak-topics card
+    tour_requested = Signal()            # "Take a tour" (app/widgets/tour.py)
 
     def __init__(self):
         super().__init__()
@@ -74,6 +75,11 @@ class HomeScreen(QWidget):
             self.level_buttons[key] = b
             level_row.addWidget(b)
         level_row.addStretch(1)
+        self.tour_btn = QPushButton("Take a tour")
+        self.tour_btn.setObjectName("tourBtn")
+        self.tour_btn.setCursor(Qt.PointingHandCursor)
+        self.tour_btn.clicked.connect(self.tour_requested)
+        level_row.addWidget(self.tour_btn)
         self._show_level(level.current())
         level.notifier().changed.connect(self._show_level)
 

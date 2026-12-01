@@ -1,6 +1,6 @@
 # app/main_window.py
 from PySide6.QtWidgets import (QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
-                               QPushButton, QStackedWidget, QButtonGroup)
+                               QPushButton, QStackedWidget, QButtonGroup, QMessageBox)
 from PySide6.QtCore import Qt, QSettings
 from PySide6.QtGui import QKeySequence, QShortcut
 
@@ -16,6 +16,7 @@ from app.screens.flashcards import FlashcardsScreen
 from app.screens.graphs import GraphsScreen
 from app.screens.quiz import QuizScreen
 from app.widgets.level_dialog import LevelDialog
+from app.widgets.tour import TourOverlay
 
 # (screen key, nav label)
 NAV = [("home", "Home"), ("learn", "Learn"), ("flashcards", "Flashcards"),
@@ -33,6 +34,7 @@ class MainWindow(QMainWindow):
         self.resize(1100, 700)
         self.setMinimumSize(900, 600)
         self.settings = QSettings("CalcLearningApp", "CalcLearningApp")
+        self.tour = None                 # the TourOverlay while the app tour runs
 
         # --- screens ---
         self.stack = QStackedWidget()
@@ -104,6 +106,7 @@ class MainWindow(QMainWindow):
         self.screens["quiz"].lesson_requested.connect(self.open_learn_lesson)
         self.screens["quiz"].history_changed.connect(self._update_weak_topics)
         home.weak_quiz_requested.connect(self.quiz_weak_topics)
+        home.tour_requested.connect(self.start_tour)
         level.notifier().changed.connect(lambda _lvl: self._update_home())
 
         self._update_home()
@@ -137,6 +140,50 @@ class MainWindow(QMainWindow):
         is shown; tests and offscreen runs never do, so they're never blocked by it."""
         if not level.is_set():
             LevelDialog(self).exec()
+            if self.offer_tour():
+                self.start_tour()
+
+    def offer_tour(self):
+        """First run only, right after the level dialog: "Take a quick tour?"."""
+        box = QMessageBox(QMessageBox.Question, "Welcome", "Take a quick tour of the app?",
+                          parent=self)
+        yes = box.addButton("Yes", QMessageBox.YesRole)
+        box.addButton("Not now", QMessageBox.NoRole)
+        box.setDefaultButton(yes)
+        box.exec()
+        return box.clickedButton() is yes
+
+    # --- app tour (app/widgets/tour.py) ---
+    def start_tour(self):
+        if self.tour is not None:
+            return self.tour
+        learn, quiz_screen, graphs = (self.screens[k] for k in ("learn", "quiz", "graphs"))
+        # put back afterwards: the lesson Learn shows, the Quiz page, an open graph
+        self._tour_restore = {
+            "lesson": learn.current_lesson or (learn._pending[0] if learn._pending else None),
+            "quiz": quiz_screen.stack.currentIndex(),
+            "graphs": graphs.stack.currentIndex(),
+        }
+        self.tour = TourOverlay(self)
+        self.tour.finished.connect(self._end_tour)
+        self.tour.start()
+        return self.tour
+
+    def _end_tour(self, _completed):
+        self.tour = None
+        saved = self._tour_restore
+        learn = self.screens["learn"]
+        self.show_screen("home")              # first, so Learn redraws only when next shown
+        if saved["lesson"] and saved["lesson"] != learn.current_lesson:
+            learn.show_lesson(saved["lesson"], expand=False)
+        self.screens["quiz"].stack.setCurrentIndex(saved["quiz"])
+        self.screens["graphs"].stack.setCurrentIndex(saved["graphs"])
+        self.stack.setFocus()
+
+    def last_lesson(self):
+        """The saved "Continue" lesson id, or "" if there's none (or it's gone)."""
+        saved = self.settings.value(LAST_LESSON_KEY, "", type=str)
+        return saved if lesson_exists(saved) else ""
 
     def show_screen(self, key):
         self.stack.setCurrentWidget(self.screens[key])
@@ -203,6 +250,8 @@ class MainWindow(QMainWindow):
 
     # --- "Continue where you left off" ---
     def _remember_lesson(self, lesson_id):
+        if self.tour is not None:                 # lessons the tour opens aren't the user's
+            return
         if lesson_exists(lesson_id):
             self.settings.setValue(LAST_LESSON_KEY, lesson_id)
             self._update_continue()

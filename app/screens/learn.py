@@ -60,6 +60,7 @@ class LearnScreen(QWidget):
         self.sidebar.lesson_selected.connect(self._render_lesson)
         self._pending = None            # (lesson_id, topic_id, heading) to draw when the screen is shown
         self.current_lesson = None      # the lesson on the page right now
+        self.see_it_row = None          # the current lesson's "See it:" label, if any
         self.show_lesson(self.sidebar.first_lesson_id(), expand=False)
 
     def showEvent(self, event):
@@ -86,6 +87,10 @@ class LearnScreen(QWidget):
         else:
             self.show_lesson(self.sidebar.first_lesson_id(), expand=expand)
 
+    def graphs_for(self, lesson_id):
+        """Gallery graphs whose lesson is `lesson_id` (the "See it:" row)."""
+        return [g for g in self._graphs.values() if g.lesson_id == lesson_id]
+
     def lesson_title(self, lesson_id):
         return self._titles.get(lesson_id, lesson_id)
 
@@ -103,9 +108,11 @@ class LearnScreen(QWidget):
         page, col = self._new_page(self._titles.get(lesson_id, ""))
         anchors, counts = {}, {"question": 0, "example": 0}
         headings = []                                # heading widgets, for search jumps
-        graphs = [g for g in self._graphs.values() if g.lesson_id == lesson_id]
+        graphs = self.graphs_for(lesson_id)
+        self.see_it_row = None                       # the app tour points at it
         if graphs:
-            col.addWidget(self._graph_link("See it: ", graphs))
+            self.see_it_row = self._graph_link("See it: ", graphs)
+            col.addWidget(self.see_it_row)
 
         for b in load_lesson(lesson_id)["blocks"]:
             kind = b["type"]
@@ -202,6 +209,7 @@ class LearnScreen(QWidget):
 
     def _render_orphan(self, topic_id):
         page, col = self._new_page(self._topics[topic_id]["name"])
+        self.see_it_row = None
         note = QLabel("This Topic isn't in a lesson yet.")
         note.setWordWrap(True)
         col.addWidget(note)

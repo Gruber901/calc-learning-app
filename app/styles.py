@@ -131,6 +131,16 @@ QPushButton#levelBtn:hover { background-color: $nav_hover; color: white; }
 QPushButton#levelBtn:checked { background-color: $accent; color: white; border: none; }
 QPushButton#levelChoice { text-align: left; padding: 12px 18px; background-color: $surface; }
 QPushButton#levelChoice:hover { background-color: $accent; }
+QPushButton#tourBtn { background-color: $surface; color: $text_nav; padding: 6px 18px; }
+QPushButton#tourBtn:hover { background-color: $nav_hover; color: white; }
+
+/* App tour (app/widgets/tour.py) */
+#tourBubble { background: $surface; border: 2px solid $focus; border-radius: 12px; }
+QLabel#tourTitle { font-size: 20px; font-weight: bold; color: $text; }
+QLabel#tourText { color: $text; }
+QLabel#tourCount { color: $text_muted; font-size: 15px; }
+QPushButton#tourSkip { background: transparent; color: $text_muted; padding: 6px 10px; }
+QPushButton#tourSkip:hover { color: white; background: $nav_hover; }
 #weakCard { background: $surface; border-radius: 12px; }
 QLabel#weakTitle { font-size: 20px; font-weight: bold; }
 

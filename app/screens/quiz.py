@@ -133,6 +133,7 @@ class QuizScreen(QWidget):
         self.weak_note.setWordWrap(True)
         v.addWidget(self.weak_note)
         page.col.addWidget(box)
+        self.setup_box = box                      # the app tour points at it
 
         row = QHBoxLayout()
         self.start_btn = QPushButton("Start quiz")

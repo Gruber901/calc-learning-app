@@ -5,19 +5,17 @@ move finished items to "Done" instead of deleting them.
 
 Plans A–E in `docs/plans/` are all done (Learn polish, search, difficulty + quiz,
 lessons, graphs). Plans F–I (custom deck, lesson → graph links, integral distractors,
-your own flashcards) are done too, and so are Plan J (Sequences & Series) and Plan K
-(series graphs).
-
-Planned next: L App tour (`docs/plans/L-app-tour.md`).
+your own flashcards) are done too, and so are Plan J (Sequences & Series), Plan K
+(series graphs) and Plan L (app tour). All plans in `docs/plans/` are done.
 
 ## Ideas / Backlog
 - [ ] **Settings page:** a Settings screen (or dialog) for app preferences. First setting: font size (e.g. Small / Normal / Large), applied across the UI and lesson math (`app/styles.py` font sizes, `MathLabel`/math cache DPI), saved in QSettings.
-- [ ] **App tour:** a "Take a tour" button on the Home screen that walks a new user through the app step by step: Learn, Flashcards (including the Custom deck and your own cards), Quiz, Graphs, the search bar (Ctrl+K) and the Calc 1 / Calc 2 level setting.
 
 ## Bugs / Polish
 (none open)
 
 ## Done
+- [x] App tour (`docs/plans/L-app-tour.md`): "Take a tour" on Home, also offered once on first run right after the level dialog. 15 coach-mark steps over the real screens (level, Continue, Learn sidebar, a lesson's "See it:" row, flashcard decks, Custom, then inside the Custom deck picker and the new-card editor with an example card, Quiz setup, Graphs, search), a dimmed overlay with a cut-out and a callout bubble; Next/Back/Skip, arrow keys, Esc. It blocks every click and shortcut underneath, doesn't save the last lesson, the Custom deck or the example card, and puts Learn, Quiz and an open graph back afterwards. Code in `app/widgets/tour.py`, tests in `tests/test_tour.py`.
 - [x] Series graphs (`docs/plans/K-series-graphs.md`), each reviewed in the app: Partial Sums (terms on top, Sₙ below; geometric and p sliders), Integral Test (rectangles over and under the curve, the partial sum trapped between two integrals) and Taylor Polynomials (degree, draggable center, tolerance band, a ± R lines), each linked inline from its lesson. Sequence Limits (ε-band) and Radius of Convergence were built but hidden after review (`factory=None`, code kept); the Taylor error bound graph was skipped. Graph side panels now scroll in short windows (`layout.scrolling_panel`), gallery cards fit the whole thumbnail instead of cropping, auto-thumbnails render at 1100×750, and hand-made thumbnails go in `assets/thumbnails/<graph id>.png` (bundled by the spec; Unit Circle has one). Tests in `tests/test_series_graphs.py`.
 - [x] Sequences & Series unit (`docs/plans/J-series.md`), each lesson reviewed in the app before the next: a new calc2 top-level group with 11 lessons (sequences, series-basics; Convergence Tests: integral-test, comparison-tests, alternating-series, ratio-root-tests, absolute-conditional, which-test; Power & Taylor Series: power-series, taylor-series, using-taylor). Quiz units "Series" and "Convergence Tests". 52 cards in `app/content/series/` with distractors, and a new Series flashcard deck (Flashcards and the Custom deck picker). New lesson figure kinds `sequence`, `partial-sums` and `taylor`; Taylor coefficients and radii in `app/widgets/series_math.py` (no Qt, reused by Plan K). Tests in `tests/test_series_math.py` and `tests/test_figures.py`.
 - [x] Flashcards: a back with no note centers the answer on the whole card, and card text is about 15% bigger (sizes are `MATH_PT`, `FRONT_PT`, `ANSWER_PT`, `NOTE_PT` in `app/widgets/flip_card.py`).

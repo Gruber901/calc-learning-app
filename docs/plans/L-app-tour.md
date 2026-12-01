@@ -15,6 +15,7 @@ A "Take a tour" button on Home walks the user through the app with coach marks: 
    5. A lesson's "See it:" row: the Continue lesson if it has graphs, else `basic-derivatives`. The tour doesn't overwrite `learn/last_lesson`.
    6. The Flashcards deck buttons (including Series)
    7. Custom + Edit…: the bubble explains the picker and "My cards" / "+ New card". No dialog is opened, and the saved Custom deck is untouched.
+      - Changed during review: the tour now goes inside. It opens the real picker (its card list, then the My cards buttons) and the new-card editor on top of it, with an example card typed in (fields and symbol bar, then the live preview). Both are opened without being modal, under their own shade, never accepted and closed afterwards, so the saved Custom deck and your own cards are still untouched. 15 steps in all.
    8. Quiz setup
    9. The Graphs gallery
    10. The search box (Ctrl+K)
