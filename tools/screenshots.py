@@ -80,7 +80,11 @@ def main():
 
     win.show_screen("quiz")
     pump()
-    win.screens["quiz"].start()
+    quiz = win.screens["quiz"]
+    quiz.start()
+    pump()
+    _answer_and_finish(quiz)
+    pump(1.5)
     shot("quiz")
 
     win.open_graph_from_lesson("volume-revolution")
@@ -95,6 +99,16 @@ def _scroll_lesson_to_figure(learn):
     for area in learn.findChildren(QScrollArea):
         if area.isVisible() and area.widget() and area.widget().height() > area.height():
             area.verticalScrollBar().setValue(int(area.widget().height() * 0.22))
+
+
+def _answer_and_finish(quiz):
+    """Answer every question, missing the 1st and 4th, so the top of the results shows the
+    score, the unit bars and a wrong pick in red next to the right answer in green."""
+    for i, q in enumerate(quiz.questions):
+        wrong = i in (0, 3)
+        # a wrong pick just above the right one, so both fit on screen
+        quiz.answers[i] = (q.answer - 1) % len(q.choices) if wrong else q.answer
+    quiz.finish()
 
 
 if __name__ == "__main__":
