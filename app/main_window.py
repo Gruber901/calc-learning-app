@@ -137,7 +137,7 @@ class MainWindow(QMainWindow):
         super().closeEvent(event)
 
     def ask_level_if_unset(self):
-        """First-run prompt for Calc 1 / Calc 2 / Both. main.py calls this after the window
+        """First-run prompt for Calc 1 / Calc 2. main.py calls this after the window
         is shown; tests and offscreen runs never do, so they're never blocked by it."""
         if not level.is_set():
             LevelDialog(self).exec()

@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from app import level, quiz
-from app.content import store
+from app.content import iter_leaves, store
 from app.search import search
 
 
@@ -22,8 +22,8 @@ def _offscreen(widget):
 
 
 # --- the setting ---
-def test_level_defaults_to_both_and_saves(qapp):
-    assert not level.is_set() and level.current() == "both"
+def test_level_defaults_to_calc2_and_saves(qapp):
+    assert not level.is_set() and level.current() == "calc2"
     assert level.includes("calc1") and level.includes("calc2")
     seen = []
     level.notifier().changed.connect(seen.append)
@@ -33,9 +33,18 @@ def test_level_defaults_to_both_and_saves(qapp):
     finally:
         level.notifier().changed.disconnect(seen.append)
     assert level.is_set() and level.current() == "calc2" and seen == ["calc2"]
-    assert level.includes("calc2") and not level.includes("calc1")
-    with pytest.raises(ValueError):
-        level.set("calc3")
+    assert level.includes("calc2") and level.includes("calc1")    # Calc 2 covers Calc 1 too
+    level.set("calc1")
+    assert level.includes("calc1") and not level.includes("calc2")
+    for bad in ("calc3", "both"):
+        with pytest.raises(ValueError):
+            level.set(bad)
+
+
+def test_old_both_setting_reads_as_calc2(qapp):
+    level._settings().setValue(level.KEY, "both")      # saved by an older version
+    assert level.is_set() and level.current() == "calc2"
+    assert level.includes("calc1") and level.includes("calc2")
 
 
 def test_first_run_dialog_sets_the_level(qapp):
@@ -62,14 +71,13 @@ def test_flashcards_filter_by_level(qapp):
     from app.screens.flashcards import FlashcardsScreen
     cards = FlashcardsScreen()
     everything = len(cards._topics)
-    level.set("calc2")
-    assert cards._topics and all(t["level"] == "calc2" for t in cards._topics)
-    assert not cards.deck_buttons["derivatives"].isEnabled()
     level.set("calc1")
-    assert all(t["level"] == "calc1" for t in cards._topics)
+    assert cards._topics and all(t["level"] == "calc1" for t in cards._topics)
+    assert len(cards._topics) < everything
     assert cards.deck_buttons["derivatives"].isEnabled()
-    level.set("both")
+    level.set("calc2")
     assert len(cards._topics) == everything
+    assert cards.deck_buttons["derivatives"].isEnabled()
 
 
 def _top_items(sidebar):
@@ -90,14 +98,10 @@ def test_sidebar_dims_and_sorts_out_of_level_units(qapp):
         assert k.child(0).flags() & Qt.ItemIsSelectable              # still clickable
         assert k.child(0).text(1) == ""                               # tagged once, on the unit
 
-    level.set("calc2")
+    level.set("calc2")                                  # everything: outline order, nothing dimmed
     tops = [(i.text(0), i.text(1)) for i in _top_items(sidebar)]
-    assert tops == [("Integrals", ""), ("Sequences & Series", ""), ("Derivatives", "Calc 1"), ("Trig", "Calc 1")]
-    integrals = _top_items(sidebar)[0]
-    assert [(integrals.child(i).text(0), integrals.child(i).text(1)) for i in (0, 1)] == \
-        [("Integration Techniques", ""), ("Applications", "")]
-    assert integrals.child(2).text(1) == "Calc 1"
-    assert sidebar.first_lesson_id() == "by-parts"
+    assert [t for t, _ in tops] == [n["title"] for n in store().outline] and all(tag == "" for _, tag in tops)
+    assert sidebar.first_lesson_id() == next(iter_leaves(store().outline))["lesson"]
 
 
 def test_search_still_finds_out_of_level_content(qapp):
@@ -122,7 +126,7 @@ def test_quiz_setup_checks_in_level_units(qapp, quiz_screen):
     assert checks["Techniques"].text() == "Techniques (Calc 2)"
     assert not quiz_screen.weak_check.isEnabled()
     checks["Techniques"].setChecked(True)          # ticking it includes it anyway
-    assert quiz_screen._quiz_level(quiz_screen.chosen_units()) == "both"
+    assert quiz_screen._quiz_level(quiz_screen.chosen_units()) == "calc2"
 
 
 def test_quiz_setup_all_and_none_units(qapp, quiz_screen):

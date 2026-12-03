@@ -4,7 +4,7 @@ Run from the project root:  python -m tools.screenshots
 
 Like tests/conftest.py, the level, Custom deck, window/last-lesson settings, quiz history
 and your own cards are pointed at a temp folder first, so your real settings are never
-read or changed and everything shows at the "both" level.
+read or changed and everything shows at the Calc 2 level (which includes Calc 1).
 """
 import random
 import sys

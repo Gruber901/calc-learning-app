@@ -21,17 +21,24 @@ COMING_SOON = {"blocks": [{"type": "text", "text": "Lesson coming soon."}]}
 
 log = logging.getLogger(__name__)
 
-# Difficulty levels. Content is tagged calc1 or calc2; the user's setting can also be "both".
+# Difficulty levels. Content is tagged calc1 or calc2, and so is the user's setting:
+# Calc 1 is just calc1 content, Calc 2 is everything (it builds on Calc 1).
 LEVELS = ("calc1", "calc2")
-LEVEL_LABELS = {"calc1": "Calc 1", "calc2": "Calc 2", "both": "Both"}
+LEVEL_LABELS = {"calc1": "Calc 1", "calc2": "Calc 2"}
 CALC2_SOURCES = {"techniques"}        # card files whose cards default to calc2
 # Card files that aren't flashcards (reference material); the quiz skips them too.
 NON_CARD_SOURCES = {"unit1_foundations", "unit2_unit_circle", "extra_rules"}
 
 
+def normalize_level(value):
+    """The old "both" setting (and "both" in saved quiz history) now means Calc 2."""
+    return "calc2" if value == "both" else value
+
+
 def level_includes(current, level):
-    """True if content tagged `level` belongs to the user's setting `current`."""
-    return current == "both" or level == current
+    """True if content tagged `level` belongs to the user's setting `current`:
+    Calc 1 holds only calc1 content, Calc 2 holds everything."""
+    return level == "calc1" or normalize_level(current) == "calc2"
 
 
 def iter_leaves(nodes):

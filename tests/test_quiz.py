@@ -68,7 +68,7 @@ ALL_UNITS = ["Derivatives", "Integrals", "Techniques", "Trig"]
 
 
 def test_build_quiz_length_no_repeats_and_half_lessons():
-    qs = quiz.build_quiz(ALL_UNITS, 20, "both", rng=random.Random(3))
+    qs = quiz.build_quiz(ALL_UNITS, 20, "calc2", rng=random.Random(3))
     assert len(qs) == 20 and len({q.id for q in qs}) == 20
     assert sum(q.source == "lesson" for q in qs) == 10
 
@@ -77,15 +77,17 @@ def test_level_filtering():
     calc1 = quiz.build_quiz(ALL_UNITS, 20, "calc1", rng=random.Random(1))
     calc2 = quiz.build_quiz(ALL_UNITS, 20, "calc2", rng=random.Random(1))
     assert calc1 and all(q.level == "calc1" and q.unit != "Techniques" for q in calc1)
-    assert calc2 and all(q.level == "calc2" and q.unit == "Techniques" for q in calc2)
+    assert calc2
+    wide = quiz.build_quiz(ALL_UNITS, 500, "calc2", rng=random.Random(1))   # Calc 2 draws from everything
+    assert {q.level for q in wide} == {"calc1", "calc2"} and "Techniques" in {q.unit for q in wide}
 
 
 def test_unit_filtering_and_short_pools():
-    qs = quiz.build_quiz(["Trig"], 20, "both", rng=random.Random(1))
+    qs = quiz.build_quiz(["Trig"], 20, "calc2", rng=random.Random(1))
     assert {q.unit for q in qs} == {"Trig"}
     trig_total = sum(1 for q in quiz.all_questions() if q.unit == "Trig")
     assert len(qs) == min(20, trig_total)             # cards fill in for missing lesson questions
-    assert quiz.build_quiz([], 10, "both") == []
+    assert quiz.build_quiz([], 10, "calc2") == []
 
 
 def test_weak_bias_favours_weak_topics():
@@ -95,14 +97,14 @@ def test_weak_bias_favours_weak_topics():
     hits = {False: 0, True: 0}
     for seed in range(300):
         for bias in (False, True):
-            qs = quiz.build_quiz(["Derivatives"], 5, "both", weak_bias=bias,
+            qs = quiz.build_quiz(["Derivatives"], 5, "calc2", weak_bias=bias,
                                  history=history, rng=random.Random(seed), now=NOW)
             hits[bias] += any(q.id == "card:d-chain" for q in qs)
     assert hits[True] > hits[False] * 1.3
 
 
 def test_grade_and_unit_scores():
-    qs = quiz.build_quiz(ALL_UNITS, 5, "both", rng=random.Random(5))
+    qs = quiz.build_quiz(ALL_UNITS, 5, "calc2", rng=random.Random(5))
     answers = [q.answer for q in qs[:3]] + [None, (qs[4].answer + 1) % len(qs[4].choices)]
     results = quiz.grade(qs, answers)
     assert [r["correct"] for r in results] == [True, True, True, False, False]
@@ -111,7 +113,7 @@ def test_grade_and_unit_scores():
 
 
 # --- weak topics ---
-def _quiz(when, results, lvl="both"):
+def _quiz(when, results, lvl="calc2"):
     return {"date": when.isoformat(timespec="seconds"), "level": lvl, "units": [],
             "results": [{"question_id": qid, "topic_ids": tids, "unit": unit, "correct": ok}
                         for qid, tids, unit, ok in results]}
@@ -138,7 +140,8 @@ def test_weak_topics_math():
     assert [w.key for w in quiz.weak_topics(n=1, history=history, now=NOW)] == ["d-chain"]
     calc1 = quiz.weak_topics(history=history, now=NOW, level="calc1")
     assert "unit:Techniques" not in [w.key for w in calc1]
-    assert [w.key for w in quiz.weak_topics(history=history, now=NOW, level="calc2")] == ["unit:Techniques"]
+    calc2 = quiz.weak_topics(history=history, now=NOW, level="calc2")       # Calc 2 is everything
+    assert [w.key for w in calc2] == ["d-chain", "unit:Techniques", "d-power"]
 
 
 # --- history file ---
@@ -153,7 +156,7 @@ def test_history_round_trip_and_cap(monkeypatch):
 
     monkeypatch.setattr(quiz, "HISTORY_CAP", 3)
     for i in range(5):
-        quiz.save_quiz("both", [str(i)], [], now=NOW)
+        quiz.save_quiz("calc2", [str(i)], [], now=NOW)
     assert [h["units"] for h in quiz.load_history()] == [["2"], ["3"], ["4"]]
 
 

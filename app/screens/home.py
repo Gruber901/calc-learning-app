@@ -57,7 +57,7 @@ class HomeScreen(QWidget):
         intro = QLabel("Study derivatives, integrals, trig and series.")
         intro.setObjectName("HomeIntro")
 
-        # level toggle: Calc 1 / Calc 2 / Both (app/level.py)
+        # level toggle: Calc 1 / Calc 2 (app/level.py)
         level_row = QHBoxLayout()
         level_row.setSpacing(8)
         level_label = QLabel("Level:")

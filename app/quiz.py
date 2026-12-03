@@ -279,7 +279,7 @@ def describe_key(key, content=None):
     return topic["name"], content.card_unit(topic), topic.get("level", "calc1")
 
 
-def weak_topics(n=3, history=None, now=None, level="both", content=None):
+def weak_topics(n=3, history=None, now=None, level="calc2", content=None):
     """The `n` lowest-accuracy topics (below 100%) at `level`, lowest first."""
     history = load_history() if history is None else history
     out = []

@@ -198,7 +198,7 @@ def test_home_button_starts_tour(window):
 def test_no_offer_when_level_set(window, monkeypatch):
     calls = []
     monkeypatch.setattr(window, "offer_tour", lambda: calls.append(1) or False)
-    level.set("both")
+    level.set("calc2")
     window.ask_level_if_unset()
     assert calls == []
     assert window.tour is None

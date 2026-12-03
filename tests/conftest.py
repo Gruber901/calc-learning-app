@@ -2,7 +2,7 @@
 
 The level (app/level.py) and the Custom flashcard deck are read from a throwaway .ini
 file; quiz history and the user's own flashcards go to a temp folder. Before each test
-all of it is reset: the level is unset (so it reads "both" and nothing is filtered), no
+all of it is reset: the level is unset (so it reads "calc2", which is everything, and nothing is filtered), no
 Custom deck is saved, and there is no history and no card of the user's own.
 Session-scoped, so module-scoped fixtures that build screens are covered too.
 

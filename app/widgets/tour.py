@@ -141,7 +141,7 @@ STEPS = [
          "This quick tour shows where everything is. Use Next and Back (or the arrow "
          "keys), and Skip or Esc to leave at any time."),
     Step("home", lambda w: list(w.screens["home"].level_buttons.values()), "Your level",
-         "Pick Calc 1, Calc 2 or Both. Material outside your level is dimmed in Learn and "
+         "Pick Calc 1 or Calc 2 (which includes Calc 1). Material outside your level is dimmed in Learn and "
          "left out of flashcards and quizzes. You can change it here any time."),
     Step("home", lambda w: w.screens["home"].continue_btn, "Pick up where you left off",
          "This button reopens the last lesson you read. Before you've opened one, it "

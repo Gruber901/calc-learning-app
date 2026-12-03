@@ -200,11 +200,11 @@ class QuizScreen(QWidget):
         return [u for u, cb in self.unit_checks.items() if cb.isChecked()]
 
     def _quiz_level(self, units):
-        """The user's level, widened to "both" if they ticked an out-of-level unit."""
+        """The user's level, widened to Calc 2 (everything) if they ticked an out-of-level unit."""
         levels = store().unit_levels()
         current = level.current()
         if any(not any(level_includes(current, l) for l in levels.get(u, ())) for u in units):
-            return "both"
+            return "calc2"
         return current
 
     def _update_available(self):

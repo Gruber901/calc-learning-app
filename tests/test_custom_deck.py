@@ -135,5 +135,5 @@ def test_custom_deck_empty_at_level_shows_message(cards_screen):
     assert cards_screen._topics == []
     assert not cards_screen.correct_btn.isEnabled() and not cards_screen.info_btn.isEnabled()
     assert deck_picker.load_selection() == {c2}
-    level.set("both")
+    level.set("calc2")
     assert [t["id"] for t in cards_screen._topics] == [c2]
