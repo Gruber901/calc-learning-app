@@ -71,7 +71,7 @@ class MainWindow(QMainWindow):
         self.search_bar.hit_chosen.connect(self.open_hit)
         nav_bar.addWidget(self.search_bar)
         QShortcut(QKeySequence("Ctrl+K"), self, activated=self.search_bar.focus_search)
-        about_btn = QPushButton("About / Feedback")
+        self.about_btn = about_btn = QPushButton("About / Feedback")
         about_btn.setObjectName("navLink")
         about_btn.setFocusPolicy(Qt.NoFocus)
         about_btn.clicked.connect(self.show_about)

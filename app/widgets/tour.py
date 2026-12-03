@@ -188,6 +188,9 @@ STEPS = [
     Step("home", lambda w: w.search_bar, "Search everything",
          "Find any lesson, section, rule or graph. Press Ctrl+K on any screen to jump "
          "here."),
+    Step("home", lambda w: w.about_btn, "About and feedback",
+         "See the app's version and links, and send feedback, a suggestion or a bug "
+         "report straight from here."),
     Step("home", None, "You're all set",
          "Take the tour again any time with Take a tour on Home."),
 ]
